@@ -7,6 +7,7 @@ const MAX_POTES = 50;                 // por tipo de pote y por pedido
 const MAX_OBSERVACIONES = 300;
 const MAX_MOTIVO_AJUSTE = 100;
 const MAX_MONTO_AJUSTE_PESOS = 1e9;
+const MAX_PRECIO_POTE_PESOS = 1e9;
 
 const vacio = v => v === undefined || v === null || String(v).trim() === '';
 const texto = v => String(v ?? '').trim();
@@ -70,6 +71,26 @@ function errorDescuento(ajuste, subtotal) {
     return `El descuento (${pesosTexto(ajuste.monto)}) no puede superar el subtotal (${pesosTexto(subtotal)}).`;
   }
   return null;
+}
+
+// ---- Precios de los potes en la configuración (RD-2) ----
+
+/**
+ * Valida los precios de los potes del body de la configuración (en pesos). Son opcionales e independientes:
+ * vacío o ausente = no se modifica. Si vienen, deben ser mayores a 0. Devuelve { errores, cambios }.
+ */
+function validarPreciosPotes(entrada) {
+  const e = entrada || {};
+  const errores = [];
+  const cambios = {};
+  for (const [clave, etiqueta] of [['precio_pote_medio', '½ kilo'], ['precio_pote_kilo', '1 kilo']]) {
+    if (vacio(e[clave])) continue;
+    const pesos = Number(e[clave]);
+    if (!(Number.isFinite(pesos) && aCentavos(pesos) > 0 && pesos <= MAX_PRECIO_POTE_PESOS)) {
+      errores.push(`El precio del pote de ${etiqueta} debe ser mayor a 0 (y no superar ${MAX_PRECIO_POTE_PESOS.toLocaleString('es-AR')}).`);
+    } else cambios[clave] = aCentavos(pesos) / 100;
+  }
+  return { errores, cambios };
 }
 
 // ---- Cantidades (RD-2) ----
@@ -175,6 +196,6 @@ function repartirCobro(entrada, total) {
 
 module.exports = {
   MAX_POTES, MAX_OBSERVACIONES, MAX_MOTIVO_AJUSTE,
-  subtotalDe, totalDe, calcularPedido, normalizarAjuste, errorDescuento, validarCantidades, errorPreciosFaltantes,
+  validarPreciosPotes, subtotalDe, totalDe, calcularPedido, normalizarAjuste, errorDescuento, validarCantidades, errorPreciosFaltantes,
   validarContacto, validarFechaEntrega, validarObservaciones, validarDatosPedido, repartirCobro,
 };

@@ -255,6 +255,9 @@ function getConfig() {
     telegram_chat_id: c.telegram_chat_id || '',
     // Un canal guardado que ya no existe (p. ej. 'whatsapp') vuelve a 'mail'.
     canal_notificacion: ['mail', 'telegram', 'ambos'].includes(c.canal_notificacion) ? c.canal_notificacion : 'mail',
+    // Delivery: precio de cada pote en pesos; null mientras no estén configurados (0 = sin configurar).
+    precio_pote_medio: Number(c.precio_pote_medio) > 0 ? Number(c.precio_pote_medio) : null,
+    precio_pote_kilo: Number(c.precio_pote_kilo) > 0 ? Number(c.precio_pote_kilo) : null,
   };
 }
 

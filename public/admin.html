@@ -307,6 +307,13 @@
           </div>
           <p class="vacio" id="bowlHistorialVacio" hidden>Todavía no hay precios cargados.</p>
         </details>
+        <h2 style="margin-top:10px">Precio de los potes (delivery)</h2>
+        <div class="grid">
+          <div class="field"><label for="precio_pote_medio">Pote de ½ kilo ($)</label><input id="precio_pote_medio" name="precio_pote_medio" type="number" min="0" step="0.01" inputmode="decimal"></div>
+          <div class="field"><label for="precio_pote_kilo">Pote de 1 kilo ($)</label><input id="precio_pote_kilo" name="precio_pote_kilo" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        </div>
+        <p class="hint" id="poteVigente"></p>
+        <p class="hint">Se usan para calcular el total de los pedidos de delivery. Cada pedido guarda el precio del momento en que se cargó: cambiar estos precios no modifica pedidos ya cargados.</p>
         <h2 style="margin-top:10px">Notificaciones de nuevos pedidos</h2>
         <div class="grid">
           <div class="field"><label for="canal_notificacion">Quiero recibir los avisos por</label>
@@ -527,6 +534,9 @@ async function cargarConfig() {
     ? 'Todavía no hay precios del bowl cargados: hacen falta para poder cargar cierres de caja.'
     : `Hoy rigen: ${pesos(c.precio_bowl_efectivo)} en efectivo y ${pesos(c.precio_bowl_transferencia)} por transferencia (desde el ${ddmm(c.precio_bowl_vigente_desde)}).`;
   $('#precio_bowl_desde').value = ''; // la fecha es siempre de un cambio nuevo
+  $('#poteVigente').textContent = (c.precio_pote_medio == null && c.precio_pote_kilo == null)
+    ? 'Todavía no hay precios de los potes cargados: hacen falta para cargar pedidos de delivery.'
+    : `Hoy rigen: ${c.precio_pote_medio == null ? 'pote de ½ kilo sin precio' : 'pote de ½ kilo ' + pesos(c.precio_pote_medio)} · ${c.precio_pote_kilo == null ? 'pote de 1 kilo sin precio' : 'pote de 1 kilo ' + pesos(c.precio_pote_kilo)}.`;
   const precios = await api('/caja/precios');
   const tb = $('#bowlHistorial'); tb.innerHTML = '';
   $('#bowlHistorialVacio').hidden = precios.length > 0;
