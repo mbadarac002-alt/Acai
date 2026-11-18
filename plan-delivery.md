@@ -52,6 +52,12 @@ Metodología: Specification Driven Development, igual que la caja ([plan.md](pla
 |---|---|---|
 | D7 | Resumen de caja: bloque `delivery` (efectivo, transferencia, total, pedidos, descuentos, cargos) y ventas totales con delivery | El ejemplo del spec da 5.000 + 12.000 + 23.000 − 2.000 − 4.000 = 34.000; la suma de los períodos agrupados es igual al total; **sin delivery, todos los resultados son idénticos a los de hoy** (los tests de caja siguen en verde sin tocarlos) |
 
+### D7b · Documentación interactiva de la API (agregada durante el desarrollo)
+
+| # | Tarea | Terminada cuando |
+|---|---|---|
+| D7b | Página `/api-docs` con Swagger UI (solo para el propietario) y archivo OpenAPI (`src/openapi.js`) con configuración, puntos de venta, caja y delivery | Cada operación se puede probar con "Try it out" y sus ejemplos precargados; un test comprueba que la documentación coincide con las rutas reales y que sus ejemplos funcionan contra el servidor |
+
 **Punto de control:** antes de tocar la pantalla, se muestra el backend funcionando con datos de ejemplo (como se hizo con la caja) para que el propietario valide los números.
 
 ## Fase D · Panel

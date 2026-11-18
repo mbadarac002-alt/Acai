@@ -5,6 +5,7 @@ const { ahoraLocal, calcularFechaEntrega, calcularPrecio, mesDe, nombreDia } = r
 const caja = require('./caja');
 const { validarPreciosPotes } = require('./delivery-reglas');
 const delivery = require('./delivery');
+const docs = require('./docs');
 const { enviarMail } = require('./mailer');
 const { enviarTelegram, normalizarChatId, hayToken } = require('./telegram');
 
@@ -34,6 +35,7 @@ function requireAdmin(req, res, next) {
 // ---------- Página pública ----------
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'index.html')));
 app.get('/admin', requireAdmin, (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
+app.use('/api-docs', requireAdmin, docs.router); // documentación interactiva de la API, solo para el propietario
 app.use('/static', express.static(path.join(__dirname, '..', 'public', 'static')));
 
 app.get('/api/precio', (req, res) => {

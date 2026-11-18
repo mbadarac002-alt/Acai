@@ -90,6 +90,12 @@ Además muestra el desglose por punto de venta (bowls, ventas, gastos, utilidad,
 
 El panel se adapta a celular, tablet y PC: en pantallas chicas los listados se muestran como tarjetas y los campos son cómodos para el dedo. Se usa desde el navegador del teléfono.
 
+## Documentación interactiva de la API
+
+En `/api-docs` (con el mismo usuario y contraseña del panel) hay una pantalla donde se puede **probar cada función del backend a mano**, sin usar el panel: configuración, puntos de venta, caja y delivery. Cada operación trae ejemplos precargados: se toca **Try it out** y **Execute**. Hace falta conexión a internet para cargar la pantalla. Ojo: lo que se pruebe ahí escribe en la base de datos que esté usando el servidor.
+
+El archivo con la descripción de las funciones es `src/openapi.js` (también disponible en `/api-docs/openapi.json`). Un test comprueba que esté al día con las rutas reales y que sus ejemplos funcionen, así que si se agrega o se cambia una ruta hay que actualizarlo.
+
 ## Configuración (variables de entorno)
 
 | Variable | Uso | Por defecto |

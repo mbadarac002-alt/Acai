@@ -152,6 +152,8 @@ Error interno → 500 y rollback (cliente y pedido se registran en una sola tran
 
 Fechas `YYYY-MM-DD`, con `desde <= hasta` en cada rango. Valores inválidos → 400 `{ errores }`. El panel muestra además un resumen de lo filtrado (cantidad de pedidos, baldes y total).
 
+**Documentación interactiva de la API:** `GET /api-docs` muestra una pantalla (Swagger UI) donde cada función del panel se puede probar a mano, y `GET /api-docs/openapi.json` entrega el archivo OpenAPI. Ambas exigen el mismo acceso del panel. Cubren la configuración, los puntos de venta, la caja y el delivery (todavía no los pedidos mayoristas). La pantalla se carga desde un CDN con versión fija, así que requiere conexión. Las pruebas que se hacen desde ahí escriben en la base que esté usando el servidor.
+
 Validaciones de `PUT /config`: precio > 0; umbral entero ≥ 0; descuento 0–100; hora de corte `HH:MM`; email válido si se informa.
 
 ## 6. Configuración (entorno)
