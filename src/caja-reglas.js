@@ -57,8 +57,8 @@ function calcularCierre({ fondoInicial, bowlsEfectivo, bowlsTransferencia, preci
 // ---- Resultado (RN-C6) ----
 
 /** Ventas totales, utilidad relativa (sin gastos generales) y resultado (con gastos generales) de un período. */
-function calcularResultado({ ventasMayorista, ventasMinorista, gastosPuntosVenta, gastosGenerales }) {
-  const ventasTotales = ventasMayorista + ventasMinorista;
+function calcularResultado({ ventasMayorista, ventasMinorista, ventasDelivery = 0, gastosPuntosVenta, gastosGenerales }) {
+  const ventasTotales = ventasMayorista + ventasMinorista + ventasDelivery;
   const utilidadRelativa = ventasTotales - gastosPuntosVenta;
   return { ventasTotales, utilidadRelativa, resultado: utilidadRelativa - gastosGenerales };
 }

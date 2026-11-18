@@ -399,6 +399,17 @@ function resumenDePeriodo({ periodo, desde, hasta }) {
   `).all(desde, hasta);
   for (const p of pedidos) { mayEfectivo += aCentavos(p.pago_efectivo); mayTransferencia += aCentavos(p.pago_transferencia); }
 
+  // Delivery: pedidos cobrados y no eliminados, por fecha de cobro. Los montos ya están en centavos; el total es neto del ajuste
+  // (un pedido regalado, de total 0, cuenta como un pedido de $0 y su subtotal figura en los descuentos).
+  const del = { ...db.prepare(`
+    SELECT COALESCE(SUM(pago_efectivo), 0) AS efectivo, COALESCE(SUM(pago_transferencia), 0) AS transferencia, COALESCE(SUM(total), 0) AS total,
+           COUNT(*) AS pedidos,
+           COALESCE(SUM(CASE WHEN ajuste_tipo = 'descuento' THEN ajuste_monto ELSE 0 END), 0) AS descuentos,
+           COALESCE(SUM(CASE WHEN ajuste_tipo = 'cargo' THEN ajuste_monto ELSE 0 END), 0) AS cargos
+    FROM pedidos_delivery
+    WHERE estado = 'cobrado' AND eliminado_en IS NULL AND substr(fecha_cobro, 1, 10) BETWEEN ? AND ?
+  `).get(desde, hasta) };
+
   const cierres = db.prepare(`
     SELECT punto_venta_id, tipo, bowls_efectivo, bowls_transferencia, ingresos_efectivo, ingresos_transferencia, gastos, diferencia
     FROM cierres_caja WHERE eliminado_en IS NULL AND fecha BETWEEN ? AND ?
@@ -431,11 +442,15 @@ function resumenDePeriodo({ periodo, desde, hasta }) {
   const gastosGenerales = generales.corrientes + generales.stock;
 
   const mayoristaTotal = mayEfectivo + mayTransferencia;
-  const r = calcularResultado({ ventasMayorista: mayoristaTotal, ventasMinorista: minorista.ventas_total, gastosPuntosVenta: minorista.gastos, gastosGenerales });
+  const r = calcularResultado({ ventasMayorista: mayoristaTotal, ventasMinorista: minorista.ventas_total, ventasDelivery: del.total, gastosPuntosVenta: minorista.gastos, gastosGenerales });
 
   return {
     periodo, desde, hasta,
     mayorista: { efectivo: aPesos(mayEfectivo), transferencia: aPesos(mayTransferencia), total: aPesos(mayoristaTotal), pedidos: pedidos.length },
+    delivery: {
+      efectivo: aPesos(del.efectivo), transferencia: aPesos(del.transferencia), total: aPesos(del.total), pedidos: del.pedidos,
+      descuentos: aPesos(del.descuentos), cargos: aPesos(del.cargos),
+    },
     minorista: {
       bowls_efectivo: minorista.bowls_efectivo, bowls_transferencia: minorista.bowls_transferencia,
       ventas_efectivo: aPesos(minorista.ventas_efectivo), ventas_transferencia: aPesos(minorista.ventas_transferencia),
