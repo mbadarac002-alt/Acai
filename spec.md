@@ -665,7 +665,7 @@ Los errores (400, 404 y 409) devuelven `{ errores: [...] }`. Montos en pesos; fe
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET / PUT | `/api/admin/config` | **Existente.** Se agregan `precio_pote_medio` y `precio_pote_kilo` (en el GET, `null` si no están configurados). En el PUT son opcionales e independientes (vacío = no se modifica); si vienen, deben ser números > 0 |
-| GET | `/api/admin/delivery/clientes/:dni` | Datos de contacto del último pedido de ese DNI, para autocompletar. 404 si no existe |
+| GET | `/api/admin/delivery/clientes/:dni` | Datos de contacto del último pedido de ese DNI, para autocompletar (se descartan los caracteres no numéricos). 400 si el DNI no tiene entre 7 y 9 dígitos; 404 si no hay pedidos de ese DNI |
 | GET | `/api/admin/delivery/pedidos` | Lista de pedidos (fecha de entrega descendente). Filtros combinables: `dni` y `nombre` (contiene, sin distinguir mayúsculas ni acentos), `estado`, `desde` y `hasta` (rango de `fecha_entrega`, inclusivo), `eliminados` (vacío: solo activos; `solo`; `todos`) |
 | POST | `/api/admin/delivery/pedidos` | Crea un pedido. Body: `dni`, `nombre`, `direccion`, `telefono`, `potes_medio`, `potes_kilo`, `fecha_entrega`, `ajuste_tipo?`, `ajuste_monto?`, `ajuste_motivo?`, `observaciones?`. 201 con el pedido y sus campos calculados (`subtotal`, `total`). 400 si hay datos inválidos; 409 si falta el precio de algún tipo de pote pedido |
 | PUT | `/api/admin/delivery/pedidos/:id` | Edita un pedido no cobrado (mismos campos que el alta; conserva los precios del pedido). 404 si no existe o está eliminado; 409 si está cobrado |
