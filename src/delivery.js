@@ -118,4 +118,76 @@ router.post('/pedidos', (req, res) => {
   res.status(201).json(pedidoPorId(id));
 });
 
+const pedidoActivo = id => (/^\d+$/.test(String(id)) ? db.prepare('SELECT * FROM pedidos_delivery WHERE id = ? AND eliminado_en IS NULL').get(Number(id)) : undefined);
+const MSG_NO_ENCONTRADO = 'No se encontró el pedido. Puede que ya haya sido eliminado: actualizá el listado.';
+const MSG_COBRADO = 'Este pedido ya está cobrado, por eso no se puede editar. Si cargaste mal el pago, usá "Corregir cobro"; si cargaste mal el pedido, eliminalo y volvé a cargarlo.';
+
+// Edita un pedido que no está cobrado. Conserva los precios con los que se cargó; si de un tipo de pote no había precio,
+// toma el vigente (y si tampoco hay, 409). El estado no cambia.
+router.put('/pedidos/:id', (req, res) => {
+  const actual = pedidoActivo(req.params.id);
+  if (!actual) return res.status(404).json({ errores: [MSG_NO_ENCONTRADO] });
+  if (actual.estado === 'cobrado') return res.status(409).json({ errores: [MSG_COBRADO] });
+
+  const { errores, datos } = validarDatosPedido(req.body);
+  if (errores.length) return res.status(400).json({ errores });
+
+  const vigentes = preciosPotes();
+  const precioMedio = actual.precio_medio > 0 ? actual.precio_medio : vigentes.precioMedio;
+  const precioKilo = actual.precio_kilo > 0 ? actual.precio_kilo : vigentes.precioKilo;
+  const errPrecio = errorPreciosFaltantes({ potesMedio: datos.potesMedio, potesKilo: datos.potesKilo, precioMedio, precioKilo });
+  if (errPrecio) return res.status(409).json({ errores: [errPrecio] });
+
+  const { subtotal, total } = calcularPedido({
+    potesMedio: datos.potesMedio, potesKilo: datos.potesKilo, precioMedio, precioKilo,
+    ajusteTipo: datos.ajuste.tipo, ajusteMonto: datos.ajuste.monto,
+  });
+  const errDescuento = errorDescuento(datos.ajuste, subtotal);
+  if (errDescuento) return res.status(400).json({ errores: [errDescuento] });
+
+  const { dni, nombre, direccion, telefono } = datos.contacto;
+  const ahora = ahoraTexto();
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    // El cliente se busca por DNI (se crea si es nuevo). Sus datos de contacto, que se usan para autocompletar, solo se
+    // actualizan si este es su pedido más reciente: corregir un pedido viejo no debe pisar los datos más nuevos.
+    const existente = db.prepare('SELECT id FROM clientes_delivery WHERE dni = ?').get(dni);
+    let clienteId;
+    if (existente) {
+      clienteId = existente.id;
+      const otro = db.prepare('SELECT MAX(id) AS m FROM pedidos_delivery WHERE cliente_id = ? AND eliminado_en IS NULL AND id <> ?').get(clienteId, actual.id);
+      if (!otro.m || actual.id > otro.m) {
+        db.prepare('UPDATE clientes_delivery SET nombre = ?, direccion = ?, telefono = ?, actualizado_en = ? WHERE id = ?')
+          .run(nombre, direccion, telefono, ahora, clienteId);
+      }
+    } else {
+      clienteId = Number(db.prepare('INSERT INTO clientes_delivery (dni, nombre, direccion, telefono, creado_en, actualizado_en) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(dni, nombre, direccion, telefono, ahora, ahora).lastInsertRowid);
+    }
+    db.prepare(`
+      UPDATE pedidos_delivery SET cliente_id = ?, nombre = ?, direccion = ?, telefono = ?, potes_medio = ?, potes_kilo = ?,
+        precio_medio = ?, precio_kilo = ?, subtotal = ?, ajuste_tipo = ?, ajuste_monto = ?, ajuste_motivo = ?, total = ?,
+        fecha_entrega = ?, observaciones = ?, actualizado_en = ?
+      WHERE id = ?
+    `).run(clienteId, nombre, direccion, telefono, datos.potesMedio, datos.potesKilo, precioMedio, precioKilo, subtotal,
+      datos.ajuste.tipo, datos.ajuste.monto, datos.ajuste.motivo, total, datos.fechaEntrega, datos.observaciones, ahora, actual.id);
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+  res.json(pedidoPorId(actual.id));
+});
+
+// Borrado lógico: exige motivo. También se puede eliminar un pedido cobrado (por ejemplo, si se cargó mal).
+router.delete('/pedidos/:id', (req, res) => {
+  const actual = pedidoActivo(req.params.id);
+  if (!actual) return res.status(404).json({ errores: [MSG_NO_ENCONTRADO] });
+  const motivo = String(req.body?.motivo ?? '').trim();
+  if (!motivo) return res.status(400).json({ errores: ['Indicá el motivo por el que se elimina el pedido.'] });
+  const ahora = ahoraTexto();
+  db.prepare('UPDATE pedidos_delivery SET eliminado_en = ?, motivo_eliminacion = ?, actualizado_en = ? WHERE id = ?').run(ahora, motivo, ahora, actual.id);
+  res.json(pedidoPorId(actual.id));
+});
+
 module.exports = { router };

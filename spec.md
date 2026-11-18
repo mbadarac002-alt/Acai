@@ -599,8 +599,8 @@ Registrar los **pedidos a domicilio** de potes de açaí de **medio kilo** y de 
 - **Corregir cobro:** en un pedido cobrado se puede cambiar el reparto entre efectivo y transferencia (los nuevos montos también deben sumar el total). La fecha de cobro no cambia y se registra `cobro_corregido_en`. No se guarda el valor anterior. No aplica a un pedido de total 0, que no tiene cobro que corregir (409).
 
 **RD-6 Edición y borrado**
-- Un pedido que **no está cobrado** se puede **editar** (datos de contacto, cantidades, ajuste y fecha de entrega). Se recalcula el total con los precios que el pedido ya tenía. Un pedido cobrado no se edita; si se cargó mal, se corrige la forma de pago o se elimina y se vuelve a cargar.
-- El borrado es **lógico** y **exige motivo** (`eliminado_en`, `motivo_eliminacion`). Un pedido eliminado deja de contarse en el resumen y no se puede modificar. Se puede ver con un filtro.
+- Un pedido que **no está cobrado** se puede **editar** (datos de contacto, cantidades, ajuste y fecha de entrega). Se recalcula el total con los precios que el pedido ya tenía; si de un tipo de pote no tenía precio (no estaba configurado cuando se cargó), toma el vigente. Si se cambia el DNI, el pedido pasa al cliente de ese DNI (se crea si es nuevo), y los datos de contacto del cliente, que se usan para autocompletar, solo se actualizan cuando el pedido editado es su pedido más reciente. Un pedido cobrado no se edita; si se cargó mal, se corrige la forma de pago o se elimina y se vuelve a cargar.
+- El borrado es **lógico** y **exige motivo** (`eliminado_en`, `motivo_eliminacion`); también se puede eliminar un pedido cobrado. Un pedido eliminado deja de contarse en el resumen y no se puede modificar. Se puede ver con un filtro.
 
 **RD-7 Integración con la caja**
 - Las ventas de delivery **no se cargan a mano en la caja**: el resumen las calcula en vivo a partir de los pedidos de delivery con `estado = 'cobrado'` y `eliminado_en IS NULL`. Un pedido nunca cuenta dos veces.
