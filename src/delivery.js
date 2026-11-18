@@ -4,7 +4,7 @@ const express = require('express');
 const { db, getConfig } = require('./db');
 const { ahoraLocal } = require('./reglas');
 const { aCentavos, aPesos, fechaValida } = require('./caja-reglas');
-const { validarDatosPedido, calcularPedido, errorDescuento, errorPreciosFaltantes } = require('./delivery-reglas');
+const { validarDatosPedido, calcularPedido, errorDescuento, errorPreciosFaltantes, repartirCobro } = require('./delivery-reglas');
 
 const ahoraTexto = () => { const a = ahoraLocal(); return `${a.fecha} ${a.hora}`; };
 const normalizarTexto = s => String(s).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -187,6 +187,49 @@ router.delete('/pedidos/:id', (req, res) => {
   if (!motivo) return res.status(400).json({ errores: ['Indicá el motivo por el que se elimina el pedido.'] });
   const ahora = ahoraTexto();
   db.prepare('UPDATE pedidos_delivery SET eliminado_en = ?, motivo_eliminacion = ?, actualizado_en = ? WHERE id = ?').run(ahora, motivo, ahora, actual.id);
+  res.json(pedidoPorId(actual.id));
+});
+
+const ESTADOS = ['recibido', 'entregado', 'cobrado'];
+const MSG_YA_COBRADO = 'Este pedido ya está cobrado, por eso no se puede cambiar su estado. Si cargaste mal el pago, usá "Corregir cobro".';
+
+// Cambia el estado. Para pasar a cobrado hace falta el reparto del cobro entre efectivo y transferencia (suma el total del
+// pedido; con total 0 no hacen falta montos). `cobrado` es final: después solo se puede corregir el reparto del cobro.
+router.patch('/pedidos/:id', (req, res) => {
+  const estado = req.body?.estado;
+  if (!ESTADOS.includes(estado)) return res.status(400).json({ errores: ['Estado inválido.'] });
+  const actual = pedidoActivo(req.params.id);
+  if (!actual) return res.status(404).json({ errores: [MSG_NO_ENCONTRADO] });
+  if (actual.estado === 'cobrado') return res.status(409).json({ errores: [MSG_YA_COBRADO] });
+
+  const ahora = ahoraTexto();
+  if (estado === 'cobrado') {
+    const pago = repartirCobro(req.body, actual.total);
+    if (pago.error) return res.status(400).json({ errores: [pago.error] });
+    db.prepare('UPDATE pedidos_delivery SET estado = ?, pago_efectivo = ?, pago_transferencia = ?, fecha_cobro = ?, actualizado_en = ? WHERE id = ?')
+      .run('cobrado', pago.efectivo, pago.transferencia, ahora, ahora, actual.id);
+  } else {
+    // Los montos que vengan con un estado distinto de cobrado se ignoran (los pagos solo existen en un pedido cobrado).
+    db.prepare('UPDATE pedidos_delivery SET estado = ?, actualizado_en = ? WHERE id = ?').run(estado, ahora, actual.id);
+  }
+  res.json(pedidoPorId(actual.id));
+});
+
+// Corrige el reparto del cobro de un pedido cobrado: el estado y la fecha de cobro no cambian y se registra cobro_corregido_en.
+router.patch('/pedidos/:id/cobro', (req, res) => {
+  const actual = pedidoActivo(req.params.id);
+  if (!actual) return res.status(404).json({ errores: [MSG_NO_ENCONTRADO] });
+  if (actual.estado !== 'cobrado') {
+    return res.status(409).json({ errores: ['Este pedido todavía no está cobrado, así que no hay un cobro para corregir. Primero pasalo a "Cobrado".'] });
+  }
+  if (actual.total === 0) {
+    return res.status(409).json({ errores: ['Este pedido no tenía nada que cobrar (total $0,00), así que no hay un cobro para corregir.'] });
+  }
+  const pago = repartirCobro(req.body, actual.total);
+  if (pago.error) return res.status(400).json({ errores: [pago.error] });
+  const ahora = ahoraTexto();
+  db.prepare('UPDATE pedidos_delivery SET pago_efectivo = ?, pago_transferencia = ?, cobro_corregido_en = ?, actualizado_en = ? WHERE id = ?')
+    .run(pago.efectivo, pago.transferencia, ahora, ahora, actual.id);
   res.json(pedidoPorId(actual.id));
 });
 
