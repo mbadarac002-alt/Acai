@@ -28,7 +28,8 @@ const dia = (atras = 0, adelante = 0) => new Date(hoy.getTime() - atras * 864000
 
 async function main() {
   console.log(`Servidor: ${base}`);
-  try { await admin('GET', '/config'); }
+  let configActual;
+  try { configActual = await admin('GET', '/config'); }
   catch (e) {
     console.error(`No pude entrar al panel: ${e.message}\n¿Está andando el servidor? ¿Son correctos ADMIN_USER y ADMIN_PASSWORD?`);
     process.exit(1);
@@ -50,7 +51,9 @@ async function main() {
 
   // ---- Configuración ----
   await admin('PUT', '/config', {
-    precio_balde: 10000, umbral_baldes: 20, descuento_pct: 10, hora_corte: '12:00', email_propietario: 'propietaria@ejemplo.com',
+    precio_balde: 10000, umbral_baldes: 20, descuento_pct: 10, hora_corte: '12:00',
+    // Si ya hay un email configurado se respeta; solo se pone uno de ejemplo si estaba vacío.
+    ...(configActual.email_propietario ? {} : { email_propietario: 'propietaria@ejemplo.com' }),
     precio_bowl_efectivo: 4000, precio_bowl_transferencia: 4500, precio_bowl_desde: dia(30),
     precio_pote_medio: 6000, precio_pote_kilo: 11000,
   });
