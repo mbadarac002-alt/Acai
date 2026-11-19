@@ -391,45 +391,16 @@ async function cargarStats() {
   });
 }
 
-// Diálogo de cobro: devuelve { pago_efectivo, pago_transferencia } o null si se cancela.
-// Con corregir = true se abre precargado con el pago actual del pedido.
+// Diálogo de cobro del pedido mayorista: devuelve { pago_efectivo, pago_transferencia } o null si se cancela.
+// Con corregir = true se abre precargado con el pago actual del pedido. El diálogo en sí está en panel-comun.js.
 function pedirFormaDePago(p, corregir = false) {
-  const dlg = $('#dlgCobro'), forma = $('#cobroForma'), ef = $('#cobroEfectivo'), tr = $('#cobroTransf');
   const total = Math.round(p.total * 100) / 100;
-  $('#cobroTitulo').textContent = `${corregir ? 'Corregir cobro' : 'Registrar cobro'} del pedido #${p.id}`;
-  $('#cobroConfirmar').textContent = corregir ? 'Guardar corrección' : 'Confirmar cobro';
-  $('#cobroTotal').textContent = `${p.nombre} · Total a cobrar: ${pesos(total)}`;
-  $('#cobroMsg').innerHTML = '';
-  forma.value = 'contado';
-  const previo = corregir ? { ef: Number(p.pago_efectivo), tr: Number(p.pago_transferencia) } : null;
-  if (previo) forma.value = previo.ef > 0 && previo.tr > 0 ? 'combinado' : (previo.tr > 0 ? 'transferencia' : 'contado');
-  const aplicar = () => {
-    ef.disabled = forma.value !== 'combinado'; tr.disabled = forma.value !== 'combinado';
-    if (forma.value === 'contado') { ef.value = total; tr.value = 0; }
-    if (forma.value === 'transferencia') { ef.value = 0; tr.value = total; }
-    if (forma.value === 'combinado') { ef.value = previo ? previo.ef : ''; tr.value = previo ? previo.tr : ''; }
-  };
-  // En la combinación, al cargar un monto el otro se completa con lo que falta.
-  const resto = (src, dst) => { if (forma.value === 'combinado' && src.value !== '') dst.value = Math.max(0, Math.round((total - Number(src.value)) * 100) / 100); };
-  forma.onchange = aplicar; ef.oninput = () => resto(ef, tr); tr.oninput = () => resto(tr, ef);
-  aplicar();
-  return new Promise(resolve => {
-    let resultado = null;
-    $('#cobroCancelar').onclick = () => dlg.close();
-    $('#formCobro').onsubmit = e => {
-      e.preventDefault();
-      const e1 = Math.round(Number(ef.value || 0) * 100), t1 = Math.round(Number(tr.value || 0) * 100);
-      const msg = $('#cobroMsg'); msg.innerHTML = '';
-      if (e1 < 0 || t1 < 0 || e1 + t1 !== Math.round(total * 100)) {
-        const box = document.createElement('div'); box.className = 'msg error';
-        box.textContent = `El efectivo y la transferencia deben sumar ${pesos(total)}.`;
-        msg.appendChild(box); return;
-      }
-      resultado = { pago_efectivo: e1 / 100, pago_transferencia: t1 / 100 };
-      dlg.close();
-    };
-    dlg.onclose = () => resolve(resultado);
-    dlg.showModal();
+  return PanelComun.pedirCobro({
+    titulo: `${corregir ? 'Corregir cobro' : 'Registrar cobro'} del pedido #${p.id}`,
+    detalle: `${p.nombre} · Total a cobrar: ${pesos(total)}`,
+    total,
+    confirmar: corregir ? 'Guardar corrección' : 'Confirmar cobro',
+    previo: corregir ? { ef: Number(p.pago_efectivo), tr: Number(p.pago_transferencia) } : null,
   });
 }
 
