@@ -21,40 +21,7 @@ window.Caja = (function () {
   const centavosAPesos = c => d.pesos(c / 100);
   const pesosConSigno = n => (n < 0 ? '-' : '') + d.pesos(Math.abs(n));  // -$500,00 en lugar de $-500,00
 
-  function mensaje(contenedor, clase, contenido) {
-    contenedor.innerHTML = '';
-    const box = document.createElement('div');
-    box.className = 'msg ' + clase;
-    if (Array.isArray(contenido) && contenido.length > 1) {
-      const ul = document.createElement('ul');
-      contenido.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
-      box.appendChild(ul);
-    } else box.textContent = Array.isArray(contenido) ? contenido[0] : contenido;
-    contenedor.appendChild(box);
-  }
-  const erroresDe = e => (Array.isArray(e) ? e : ['No se pudo completar la operación. Revisá la conexión e intentá de nuevo.']);
-
-  // ---- Diálogo de motivo (eliminaciones) ----
-  function pedirMotivo({ titulo, detalle, boton }) {
-    const dlg = el('dlgMotivo'), txt = el('motivoTexto');
-    el('motivoTitulo').textContent = titulo;
-    el('motivoDetalle').textContent = detalle;
-    el('motivoConfirmar').textContent = boton || 'Eliminar';
-    el('motivoMsg').innerHTML = '';
-    txt.value = '';
-    return new Promise(resolve => {
-      let resultado = null;
-      el('motivoCancelar').onclick = () => dlg.close();
-      el('formMotivo').onsubmit = e => {
-        e.preventDefault();
-        const v = txt.value.trim();
-        if (!v) { mensaje(el('motivoMsg'), 'error', 'Indicá el motivo.'); return; }
-        resultado = v; dlg.close();
-      };
-      dlg.onclose = () => resolve(resultado);
-      dlg.showModal(); txt.focus();
-    });
-  }
+  const { mensaje, erroresDe, pedirMotivo } = window.PanelComun;  // comunes a las pestañas del panel (panel-comun.js)
 
   // ---- Formulario de cierre ----
   const tipo = () => document.querySelector('input[name="c_tipo"]:checked').value;
