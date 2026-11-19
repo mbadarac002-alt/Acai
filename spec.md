@@ -7,7 +7,7 @@ Este documento describe el comportamiento actual del sistema (derivado del códi
 
 **Actores**
 - **Cliente:** realiza pedidos desde una página pública, sin cuenta.
-- **Propietario:** administra precio, descuentos, estados de pedidos y consulta clientes desde `/admin`. También lleva la caja: carga los cierres diarios de los puntos de venta y los gastos generales, y consulta el resumen de resultados (sección 9).
+- **Propietario:** administra precio, descuentos, estados de pedidos y consulta clientes desde `/admin`. También lleva la caja: carga los cierres diarios de los puntos de venta y los gastos generales, y consulta el resumen de resultados (sección 9). Además carga los pedidos de delivery, que entran solos en ese resumen (sección 10).
 
 **Fuera de alcance (prototipo):** pagos online, cuentas de cliente, stock, múltiples productos, edición/cancelación de pedidos, historial de cambios de estado.
 
@@ -185,6 +185,8 @@ Validaciones de `PUT /config`: precio > 0; umbral entero ≥ 0; descuento 0–10
 
 - Pedidos mayoristas: `test/reglas.test.js` (reglas puras) y `test/api.test.js` (endpoints, migraciones y sintaxis de las páginas).
 - Caja: ver 9.8.
+- Delivery: ver 10.8; la verificación contra los criterios está en [verificacion-delivery.md](verificacion-delivery.md).
+- API completa (caja de pruebas externa): `tests-api/` (pytest, caja negra contra un servidor real; `pip install -r tests-api/requirements.txt` y `pytest`).
 
 ## 9. Módulo de administración (caja)
 
@@ -196,7 +198,7 @@ Permitir al propietario ver cuánto vende, gasta y gana el negocio, por día, po
 
 1. **Mayorista:** los pedidos ya desarrollados (secciones 1 a 8). Sus ingresos **no se cargan a mano**: salen de los pedidos en estado `cobrado`.
 2. **Minorista (al público):** ventas en la playa, en tres **puntos de venta**: Miramar 1, Miramar 2 y Chapadmalal. Los vendedores **no usan el sistema**: le rinden al propietario y **él carga** el cierre de caja de cada día. El bowl de açaí tiene **dos precios** (pago en efectivo y pago por transferencia); el vendedor informa **cuántos bowls vendió de cada tipo** y el sistema calcula los ingresos.
-3. **Delivery:** módulo futuro, **fuera de este MVP** (ver 9.9). El propietario ya describió cómo quiere registrarlo; se especificará aparte y se sumará al resumen como una unidad más. El diseño de la caja ya lo admite.
+3. **Delivery:** fuera del MVP de la caja; se especificó e implementó después, en la sección 10, y se suma al resumen como una unidad más.
 
 Además hay **gastos generales** del negocio (compra de baldes de açaí, envases descartables, etc.), sin punto de venta asociado.
 
@@ -495,7 +497,7 @@ Los cálculos viven en funciones puras testeables, como `src/reglas.js`. La pant
 
 ### 9.9 Fuera de alcance (MVP)
 
-- Módulo de **delivery**.
+- Módulo de **delivery** (se hizo aparte: sección 10).
 - **Prorrateo** de compras grandes entre meses y reparto de gastos generales entre unidades.
 - **Cierre y bloqueo** de días o meses (todo es siempre corregible).
 - **Historial de correcciones** (se guarda solo cuándo se corrigió, no los valores anteriores; decidido).
@@ -541,7 +543,7 @@ Los cálculos viven en funciones puras testeables, como `src/reglas.js`. La pant
 
 ## 10. Módulo de delivery
 
-> **Estado: BORRADOR v5, completo y sin preguntas abiertas; pendiente de aprobación final. Nada de esta sección está implementado.** Todo lo definido fue confirmado por el propietario (2026-11-18, ver 10.10). Metodología: Specification Driven Development (primero se aprueba esta sección, después el plan y recién entonces el código, tarea por tarea y con el test primero).
+> **Estado: IMPLEMENTADO (2026-11-19).** Verificado contra los criterios de 10.7 (ver [verificacion-delivery.md](verificacion-delivery.md)); el plan ([plan-delivery.md](plan-delivery.md)) está terminado. Todo lo definido fue confirmado por el propietario (2026-11-18, ver 10.10). Metodología: Specification Driven Development (primero se aprueba esta sección, después el plan y recién entonces el código, tarea por tarea y con el test primero).
 
 ### 10.1 Objetivo y alcance del MVP
 

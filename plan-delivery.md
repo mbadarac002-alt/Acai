@@ -1,6 +1,6 @@
 # Plan de implementación · Módulo de delivery
 
-> **Estado: PROVISORIO.** Depende de que se apruebe la sección 10 de [spec.md](spec.md) (v5, completa y sin preguntas abiertas). Nada de este plan está implementado.
+> **Estado: TERMINADO (2026-11-19).** Las tareas D1 a D12 están hechas; la verificación contra la sección 10.7 de [spec.md](spec.md) está en [verificacion-delivery.md](verificacion-delivery.md).
 
 Metodología: Specification Driven Development, igual que la caja ([plan.md](plan.md)). Cada tarea sigue el mismo ciclo: **primero el test** que expresa el criterio de aceptación (viéndolo fallar), **después el código**, y se corren todos los tests (`npm test`) antes de pasar a la siguiente. Un commit por tarea terminada. No se hace push ni merge sin que el propietario del repositorio lo pida.
 
