@@ -176,6 +176,59 @@ for (const [n, t] of [
   ['sueldos', 'corriente'], ['otros', 'corriente'],
 ]) insertCategoria.run(n, t);
 
+// ---- Módulo de delivery (spec 10.4) ----
+// Tablas nuevas: no tocan la estructura de las existentes. Los montos van en INTEGER (centavos).
+// Las restricciones (CHECK) aseguran que lo guardado sea coherente aunque falle algún cálculo del servidor.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS clientes_delivery (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    dni             TEXT NOT NULL UNIQUE,
+    nombre          TEXT NOT NULL,
+    direccion       TEXT NOT NULL,
+    telefono        TEXT NOT NULL,   -- últimos datos usados (para autocompletar)
+    creado_en       TEXT NOT NULL,
+    actualizado_en  TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS pedidos_delivery (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id          INTEGER NOT NULL REFERENCES clientes_delivery(id),
+    nombre              TEXT NOT NULL,   -- datos de contacto usados en ESTE pedido
+    direccion           TEXT NOT NULL,
+    telefono            TEXT NOT NULL,
+    potes_medio         INTEGER NOT NULL CHECK (potes_medio >= 0),
+    potes_kilo          INTEGER NOT NULL CHECK (potes_kilo >= 0),
+    precio_medio        INTEGER NOT NULL CHECK (precio_medio >= 0),  -- precios unitarios al cargar el pedido
+    precio_kilo         INTEGER NOT NULL CHECK (precio_kilo >= 0),
+    subtotal            INTEGER NOT NULL,
+    ajuste_tipo         TEXT CHECK (ajuste_tipo IN ('descuento','cargo')),
+    ajuste_monto        INTEGER NOT NULL DEFAULT 0,
+    ajuste_motivo       TEXT NOT NULL DEFAULT '',
+    total               INTEGER NOT NULL CHECK (total >= 0),
+    fecha_entrega       TEXT NOT NULL,   -- YYYY-MM-DD
+    estado              TEXT NOT NULL DEFAULT 'recibido' CHECK (estado IN ('recibido','entregado','cobrado')),
+    pago_efectivo       INTEGER NOT NULL DEFAULT 0,  -- solo tienen valor si estado = cobrado (suman el total)
+    pago_transferencia  INTEGER NOT NULL DEFAULT 0,
+    fecha_cobro         TEXT,            -- YYYY-MM-DD HH:MM; NULL si no está cobrado
+    cobro_corregido_en  TEXT,
+    observaciones       TEXT NOT NULL DEFAULT '',
+    creado_en           TEXT NOT NULL,
+    actualizado_en      TEXT NOT NULL,
+    eliminado_en        TEXT,
+    motivo_eliminacion  TEXT,
+    CHECK (potes_medio + potes_kilo > 0),
+    CHECK (potes_medio = 0 OR precio_medio > 0),
+    CHECK (potes_kilo = 0 OR precio_kilo > 0),
+    CHECK (subtotal = potes_medio * precio_medio + potes_kilo * precio_kilo),
+    CHECK ((ajuste_tipo IS NULL AND ajuste_monto = 0)
+        OR (ajuste_tipo IS NOT NULL AND ajuste_monto > 0 AND length(trim(ajuste_motivo)) > 0)),
+    CHECK (total = CASE ajuste_tipo WHEN 'descuento' THEN subtotal - ajuste_monto
+                                    WHEN 'cargo' THEN subtotal + ajuste_monto ELSE subtotal END),
+    CHECK ((estado = 'cobrado' AND pago_efectivo >= 0 AND pago_transferencia >= 0 AND pago_efectivo + pago_transferencia = total)
+        OR (estado <> 'cobrado' AND pago_efectivo = 0 AND pago_transferencia = 0))
+  );
+`);
+
 const DEFAULTS = {
   precio_balde: '10000',
   umbral_baldes: '20',
@@ -184,6 +237,8 @@ const DEFAULTS = {
   email_propietario: process.env.OWNER_EMAIL || '',
   telegram_chat_id: '',
   canal_notificacion: 'mail', // 'mail' | 'telegram' | 'ambos'
+  precio_pote_medio: '0', // delivery: precio del pote de ½ kilo en pesos (0 = sin configurar)
+  precio_pote_kilo: '0',  // delivery: precio del pote de 1 kilo en pesos (0 = sin configurar)
 };
 const insertDefault = db.prepare('INSERT OR IGNORE INTO config (clave, valor) VALUES (?, ?)');
 for (const [k, v] of Object.entries(DEFAULTS)) insertDefault.run(k, v);
@@ -200,6 +255,9 @@ function getConfig() {
     telegram_chat_id: c.telegram_chat_id || '',
     // Un canal guardado que ya no existe (p. ej. 'whatsapp') vuelve a 'mail'.
     canal_notificacion: ['mail', 'telegram', 'ambos'].includes(c.canal_notificacion) ? c.canal_notificacion : 'mail',
+    // Delivery: precio de cada pote en pesos; null mientras no estén configurados (0 = sin configurar).
+    precio_pote_medio: Number(c.precio_pote_medio) > 0 ? Number(c.precio_pote_medio) : null,
+    precio_pote_kilo: Number(c.precio_pote_kilo) > 0 ? Number(c.precio_pote_kilo) : null,
   };
 }
 

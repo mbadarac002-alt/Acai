@@ -21,40 +21,7 @@ window.Caja = (function () {
   const centavosAPesos = c => d.pesos(c / 100);
   const pesosConSigno = n => (n < 0 ? '-' : '') + d.pesos(Math.abs(n));  // -$500,00 en lugar de $-500,00
 
-  function mensaje(contenedor, clase, contenido) {
-    contenedor.innerHTML = '';
-    const box = document.createElement('div');
-    box.className = 'msg ' + clase;
-    if (Array.isArray(contenido) && contenido.length > 1) {
-      const ul = document.createElement('ul');
-      contenido.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
-      box.appendChild(ul);
-    } else box.textContent = Array.isArray(contenido) ? contenido[0] : contenido;
-    contenedor.appendChild(box);
-  }
-  const erroresDe = e => (Array.isArray(e) ? e : ['No se pudo completar la operación. Revisá la conexión e intentá de nuevo.']);
-
-  // ---- Diálogo de motivo (eliminaciones) ----
-  function pedirMotivo({ titulo, detalle, boton }) {
-    const dlg = el('dlgMotivo'), txt = el('motivoTexto');
-    el('motivoTitulo').textContent = titulo;
-    el('motivoDetalle').textContent = detalle;
-    el('motivoConfirmar').textContent = boton || 'Eliminar';
-    el('motivoMsg').innerHTML = '';
-    txt.value = '';
-    return new Promise(resolve => {
-      let resultado = null;
-      el('motivoCancelar').onclick = () => dlg.close();
-      el('formMotivo').onsubmit = e => {
-        e.preventDefault();
-        const v = txt.value.trim();
-        if (!v) { mensaje(el('motivoMsg'), 'error', 'Indicá el motivo.'); return; }
-        resultado = v; dlg.close();
-      };
-      dlg.onclose = () => resolve(resultado);
-      dlg.showModal(); txt.focus();
-    });
-  }
+  const { mensaje, erroresDe, pedirMotivo } = window.PanelComun;  // comunes a las pestañas del panel (panel-comun.js)
 
   // ---- Formulario de cierre ----
   const tipo = () => document.querySelector('input[name="c_tipo"]:checked').value;
@@ -388,9 +355,13 @@ window.Caja = (function () {
 
   function pintarCuenta(p) {
     const dl = el('r_cuenta'); dl.innerHTML = '';
-    const m = p.mayorista, mi = p.minorista, g = p.gastos_generales;
+    const m = p.mayorista, mi = p.minorista, g = p.gastos_generales, dv = p.delivery;
     filaCuenta(dl, 'Ventas mayoristas', d.pesos(m.total), { detalle: `${m.pedidos} pedido(s): ${d.pesos(m.efectivo)} efectivo · ${d.pesos(m.transferencia)} transf.` });
     filaCuenta(dl, 'Ventas minoristas', d.pesos(mi.ventas_total), { detalle: `${mi.bowls_efectivo + mi.bowls_transferencia} bowls: ${mi.bowls_efectivo} en efectivo · ${mi.bowls_transferencia} por transf.` });
+    filaCuenta(dl, 'Ventas de delivery', d.pesos(dv.total), {
+      detalle: `${dv.pedidos} pedido(s): ${d.pesos(dv.efectivo)} efectivo · ${d.pesos(dv.transferencia)} transf.` +
+        (dv.descuentos > 0 || dv.cargos > 0 ? ` · descuentos ${d.pesos(dv.descuentos)} · cargos ${d.pesos(dv.cargos)}` : ''),
+    });
     filaCuenta(dl, 'Ventas totales', d.pesos(p.ventas_totales), { fuerte: true });
     filaCuenta(dl, '− Gastos de los puntos de venta', pesosConSigno(-p.gastos_puntos_venta));
     filaCuenta(dl, 'Utilidad relativa', pesosConSigno(p.utilidad_relativa), { fuerte: true, clase: claseResultado(p.utilidad_relativa), detalle: 'sin gastos generales' });
@@ -418,6 +389,28 @@ window.Caja = (function () {
         num('Gastos generales', p.gastos_generales.total), num('Resultado', p.resultado, claseResultado(p.resultado)));
       tb.appendChild(tr);
     });
+  }
+
+  /** Por unidad de negocio: ventas, gastos propios y utilidad relativa. Solo el minorista tiene gastos propios; la suma
+   *  de las tres utilidades es la utilidad relativa total. */
+  function pintarUnidades(p) {
+    const tb = el('r_unidades'); tb.innerHTML = '';
+    const unidades = [
+      ['Mayorista', p.mayorista.total, 0],
+      ['Minorista (puntos de venta)', p.minorista.ventas_total, p.minorista.gastos],
+      ['Delivery', p.delivery.total, 0],
+    ];
+    unidades.forEach(([nombre, ventas, gastos]) => {
+      const tr = document.createElement('tr');
+      tr.append(tdl('Unidad', nombre), tdl('Ventas', d.pesos(ventas), 'num'), tdl('Gastos propios', d.pesos(gastos), 'num'),
+        tdl('Utilidad relativa', pesosConSigno(ventas - gastos), 'num'));
+      tb.appendChild(tr);
+    });
+    const tot = document.createElement('tr');
+    tot.style.fontWeight = '700';
+    tot.append(tdl('Unidad', 'Total'), tdl('Ventas', d.pesos(p.ventas_totales), 'num'), tdl('Gastos propios', d.pesos(p.gastos_puntos_venta), 'num'),
+      tdl('Utilidad relativa', pesosConSigno(p.utilidad_relativa), 'num'));
+    tb.appendChild(tot);
   }
 
   function pintarPuntos(p) {
@@ -466,7 +459,7 @@ window.Caja = (function () {
       const [total, agrupado] = await Promise.all([d.api(url('total')), agrupar === 'total' ? null : d.api(url(agrupar))]);
       el('resumenResultado').hidden = false;
       const p = total.periodos[0];
-      pintarDestacados(p); pintarCuenta(p); pintarPuntos(p); pintarAvisos(total);
+      pintarDestacados(p); pintarCuenta(p); pintarUnidades(p); pintarPuntos(p); pintarAvisos(total);
       pintarPeriodos(agrupado, agrupar);
     } catch (e) {
       el('resumenResultado').hidden = true;

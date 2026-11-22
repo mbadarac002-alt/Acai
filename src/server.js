@@ -3,6 +3,9 @@ const express = require('express');
 const { db, getConfig, setConfig } = require('./db');
 const { ahoraLocal, calcularFechaEntrega, calcularPrecio, mesDe, nombreDia } = require('./reglas');
 const caja = require('./caja');
+const { validarPreciosPotes } = require('./delivery-reglas');
+const delivery = require('./delivery');
+const docs = require('./docs');
 const { enviarMail } = require('./mailer');
 const { enviarTelegram, normalizarChatId, hayToken } = require('./telegram');
 
@@ -32,6 +35,7 @@ function requireAdmin(req, res, next) {
 // ---------- Página pública ----------
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'index.html')));
 app.get('/admin', requireAdmin, (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
+app.use('/api-docs', requireAdmin, docs.router); // documentación interactiva de la API, solo para el propietario
 app.use('/static', express.static(path.join(__dirname, '..', 'public', 'static')));
 
 app.get('/api/precio', (req, res) => {
@@ -203,6 +207,9 @@ admin.put('/config', (req, res) => {
   // Precios del bowl: opcionales; si vienen, se agregan al historial con su fecha de vigencia.
   const precios = caja.validarPreciosBowl(b);
   errores.push(...precios.errores);
+  // Precios de los potes del delivery: opcionales e independientes; vacío = no se modifica.
+  const potes = validarPreciosPotes(b);
+  errores.push(...potes.errores);
   if (errores.length) return res.status(400).json({ errores });
 
   if (precios.cambio) caja.guardarPrecioBowl(precios.cambio);
@@ -214,6 +221,7 @@ admin.put('/config', (req, res) => {
     email_propietario: email,
     telegram_chat_id: chatId || '',
     canal_notificacion: canal,
+    ...potes.cambios,
   });
   res.json(configCompleta());
 });
@@ -354,6 +362,7 @@ admin.get('/clientes', (req, res) => {
 
 admin.get('/puntos-venta', caja.listarPuntosVenta);
 admin.use('/caja', caja.router);
+admin.use('/delivery', delivery.router);
 app.use('/api/admin', admin);
 
 const PORT = Number(process.env.PORT || 3000);

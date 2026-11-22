@@ -46,6 +46,7 @@
     <div class="tabs">
       <button data-tab="pedidos" class="activo">Pedidos</button>
       <button data-tab="clientes">Clientes</button>
+      <button data-tab="delivery">Delivery</button>
       <button data-tab="caja">Caja</button>
       <button data-tab="config">Configuración</button>
     </div>
@@ -101,6 +102,83 @@
       </table></div>
       <p class="vacio" id="clientesVacio" hidden>No hay clientes registrados.</p>
     </section>
+
+    <div id="tab-delivery" hidden>
+      <section class="card">
+        <h2 id="dlTitulo">Cargar pedido de delivery</h2>
+        <div class="aviso" id="dlSinPrecios" hidden></div>
+        <form id="dlForm" novalidate>
+          <div class="grid">
+            <div class="field"><label for="dl_dni">DNI <span class="hint">si ya pidió antes, se completan los datos</span></label><input id="dl_dni" inputmode="numeric" autocomplete="off"></div>
+            <div class="field"><label for="dl_nombre">Nombre</label><input id="dl_nombre" autocomplete="off"></div>
+            <div class="field"><label for="dl_telefono">Teléfono</label><input id="dl_telefono" inputmode="tel" autocomplete="off"></div>
+            <div class="field"><label for="dl_direccion">Dirección de entrega</label><input id="dl_direccion" autocomplete="off"></div>
+          </div>
+          <p class="hint" id="dlConocido" hidden></p>
+          <div class="grid">
+            <div class="field"><label for="dl_medio">Potes de ½ kilo <span class="hint" id="dl_precio_medio"></span></label><input id="dl_medio" type="number" min="0" max="50" step="1" inputmode="numeric" placeholder="0"></div>
+            <div class="field"><label for="dl_kilo">Potes de 1 kilo <span class="hint" id="dl_precio_kilo"></span></label><input id="dl_kilo" type="number" min="0" max="50" step="1" inputmode="numeric" placeholder="0"></div>
+            <div class="field"><label for="dl_fecha">Fecha de entrega</label><input id="dl_fecha" type="date"></div>
+          </div>
+          <div class="grid">
+            <div class="field"><label for="dl_ajuste_tipo">Ajuste del precio <span class="hint">opcional</span></label>
+              <select id="dl_ajuste_tipo">
+                <option value="">Sin ajuste</option>
+                <option value="descuento">Descuento</option>
+                <option value="cargo">Cargo</option>
+              </select></div>
+            <div class="field" id="dl_ajuste_monto_box" hidden><label for="dl_ajuste_monto">Monto del ajuste ($)</label><input id="dl_ajuste_monto" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
+            <div class="field" id="dl_ajuste_motivo_box" hidden><label for="dl_ajuste_motivo">Motivo del ajuste <span class="hint">obligatorio, ej. familiar, distancia</span></label><input id="dl_ajuste_motivo" maxlength="100" autocomplete="off"></div>
+          </div>
+          <div class="field"><label for="dl_obs">Observaciones <span class="hint">opcional</span></label><input id="dl_obs" maxlength="300" autocomplete="off" placeholder="Ej.: tocar timbre 2B"></div>
+          <div class="calculo" aria-live="polite">
+            <h3>Cuenta del pedido</h3>
+            <dl>
+              <dt>Subtotal</dt><dd id="dk_subtotal">—</dd>
+              <dt>Ajuste</dt><dd id="dk_ajuste">—</dd>
+              <dt>Total a cobrar</dt><dd class="grande" id="dk_total">—</dd>
+            </dl>
+          </div>
+          <div class="aviso" id="dlAviso" hidden></div>
+          <div id="dlMsg"></div>
+          <button type="submit" id="dlGuardar">Guardar pedido</button>
+          <button type="button" class="secundario" id="dlCancelar" hidden>Cancelar edición</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Pedidos de delivery</h2>
+        <form id="dlFiltros" novalidate>
+          <div class="grid">
+            <div class="field"><label for="dlf_dni">DNI</label><input id="dlf_dni" name="dni" inputmode="numeric" placeholder="Parte del DNI"></div>
+            <div class="field"><label for="dlf_nombre">Cliente</label><input id="dlf_nombre" name="nombre" placeholder="Parte del nombre"></div>
+            <div class="field"><label for="dlf_estado">Estado</label>
+              <select id="dlf_estado" name="estado">
+                <option value="">Todos</option>
+                <option value="recibido">Recibido</option>
+                <option value="entregado">Entregado</option>
+                <option value="cobrado">Cobrado</option>
+              </select></div>
+            <div class="field"><label for="dlf_desde">Entrega desde</label><input id="dlf_desde" name="desde" type="date"></div>
+            <div class="field"><label for="dlf_hasta">Entrega hasta</label><input id="dlf_hasta" name="hasta" type="date"></div>
+            <div class="field"><label for="dlf_eliminados">Eliminados</label>
+              <select id="dlf_eliminados" name="eliminados">
+                <option value="">Ocultar eliminados</option>
+                <option value="solo">Ver solo eliminados</option>
+                <option value="todos">Ver activos y eliminados</option>
+              </select></div>
+          </div>
+          <button type="button" class="secundario" id="dlLimpiar">Limpiar filtros</button>
+          <div id="dlFiltrosMsg"></div>
+        </form>
+        <p class="hint" id="dlResumen" style="margin-top:12px"></p>
+        <div class="tabla-wrap"><table class="tarjetas">
+          <thead><tr><th>Entrega</th><th>Cliente</th><th>DNI</th><th>Teléfono</th><th>Dirección</th><th class="num">½ kilo</th><th class="num">1 kilo</th><th class="num">Subtotal</th><th>Ajuste</th><th class="num">Total</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="dlPedidos"></tbody>
+        </table></div>
+        <p class="vacio" id="dlVacio" hidden>No hay pedidos de delivery con esos filtros.</p>
+      </section>
+    </div>
 
     <div id="tab-caja" hidden>
       <div class="tabs" id="cajaVistas">
@@ -265,6 +343,15 @@
           </section>
 
           <section class="card">
+            <h2>Por unidad de negocio</h2>
+            <div class="tabla-wrap"><table class="tarjetas">
+              <thead><tr><th>Unidad</th><th class="num">Ventas</th><th class="num">Gastos propios</th><th class="num">Utilidad relativa</th></tr></thead>
+              <tbody id="r_unidades"></tbody>
+            </table></div>
+            <p class="hint">Hoy solo el minorista tiene gastos propios (los de sus puntos de venta). Los gastos generales no se reparten entre unidades. La suma de las tres utilidades es la utilidad relativa total.</p>
+          </section>
+
+          <section class="card">
             <h2>Por punto de venta</h2>
             <div class="tabla-wrap"><table class="tarjetas">
               <thead><tr><th>Punto de venta</th><th class="num">Bowls (ef. + transf.)</th><th class="num">Ventas</th><th class="num">Gastos</th><th class="num">Utilidad</th><th class="num">Días trabajados</th><th class="num">Días no trabajados</th><th class="num">Diferencia de caja</th></tr></thead>
@@ -307,6 +394,13 @@
           </div>
           <p class="vacio" id="bowlHistorialVacio" hidden>Todavía no hay precios cargados.</p>
         </details>
+        <h2 style="margin-top:10px">Precio de los potes (delivery)</h2>
+        <div class="grid">
+          <div class="field"><label for="precio_pote_medio">Pote de ½ kilo ($)</label><input id="precio_pote_medio" name="precio_pote_medio" type="number" min="0" step="0.01" inputmode="decimal"></div>
+          <div class="field"><label for="precio_pote_kilo">Pote de 1 kilo ($)</label><input id="precio_pote_kilo" name="precio_pote_kilo" type="number" min="0" step="0.01" inputmode="decimal"></div>
+        </div>
+        <p class="hint" id="poteVigente"></p>
+        <p class="hint">Se usan para calcular el total de los pedidos de delivery. Cada pedido guarda el precio del momento en que se cargó: cambiar estos precios no modifica pedidos ya cargados.</p>
         <h2 style="margin-top:10px">Notificaciones de nuevos pedidos</h2>
         <div class="grid">
           <div class="field"><label for="canal_notificacion">Quiero recibir los avisos por</label>
@@ -342,8 +436,11 @@
     </section>
   </main>
 
+<script src="/static/panel-comun.js"></script>
 <script src="/static/caja-calculo.js"></script>
 <script src="/static/caja.js"></script>
+<script src="/static/delivery-calculo.js"></script>
+<script src="/static/delivery.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const pesos = n => '$' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -358,8 +455,9 @@ function td(text, cls) { const c = document.createElement('td'); c.textContent =
 
 document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.tabs button[data-tab]').forEach(x => x.classList.toggle('activo', x === b));
-  ['pedidos', 'clientes', 'caja', 'config'].forEach(t => $('#tab-' + t).hidden = t !== b.dataset.tab);
+  ['pedidos', 'clientes', 'delivery', 'caja', 'config'].forEach(t => $('#tab-' + t).hidden = t !== b.dataset.tab);
   if (b.dataset.tab === 'clientes') cargarClientes();
+  if (b.dataset.tab === 'delivery') Delivery.mostrar();
   if (b.dataset.tab === 'caja') Caja.mostrar();
 }));
 
@@ -383,45 +481,16 @@ async function cargarStats() {
   });
 }
 
-// Diálogo de cobro: devuelve { pago_efectivo, pago_transferencia } o null si se cancela.
-// Con corregir = true se abre precargado con el pago actual del pedido.
+// Diálogo de cobro del pedido mayorista: devuelve { pago_efectivo, pago_transferencia } o null si se cancela.
+// Con corregir = true se abre precargado con el pago actual del pedido. El diálogo en sí está en panel-comun.js.
 function pedirFormaDePago(p, corregir = false) {
-  const dlg = $('#dlgCobro'), forma = $('#cobroForma'), ef = $('#cobroEfectivo'), tr = $('#cobroTransf');
   const total = Math.round(p.total * 100) / 100;
-  $('#cobroTitulo').textContent = `${corregir ? 'Corregir cobro' : 'Registrar cobro'} del pedido #${p.id}`;
-  $('#cobroConfirmar').textContent = corregir ? 'Guardar corrección' : 'Confirmar cobro';
-  $('#cobroTotal').textContent = `${p.nombre} · Total a cobrar: ${pesos(total)}`;
-  $('#cobroMsg').innerHTML = '';
-  forma.value = 'contado';
-  const previo = corregir ? { ef: Number(p.pago_efectivo), tr: Number(p.pago_transferencia) } : null;
-  if (previo) forma.value = previo.ef > 0 && previo.tr > 0 ? 'combinado' : (previo.tr > 0 ? 'transferencia' : 'contado');
-  const aplicar = () => {
-    ef.disabled = forma.value !== 'combinado'; tr.disabled = forma.value !== 'combinado';
-    if (forma.value === 'contado') { ef.value = total; tr.value = 0; }
-    if (forma.value === 'transferencia') { ef.value = 0; tr.value = total; }
-    if (forma.value === 'combinado') { ef.value = previo ? previo.ef : ''; tr.value = previo ? previo.tr : ''; }
-  };
-  // En la combinación, al cargar un monto el otro se completa con lo que falta.
-  const resto = (src, dst) => { if (forma.value === 'combinado' && src.value !== '') dst.value = Math.max(0, Math.round((total - Number(src.value)) * 100) / 100); };
-  forma.onchange = aplicar; ef.oninput = () => resto(ef, tr); tr.oninput = () => resto(tr, ef);
-  aplicar();
-  return new Promise(resolve => {
-    let resultado = null;
-    $('#cobroCancelar').onclick = () => dlg.close();
-    $('#formCobro').onsubmit = e => {
-      e.preventDefault();
-      const e1 = Math.round(Number(ef.value || 0) * 100), t1 = Math.round(Number(tr.value || 0) * 100);
-      const msg = $('#cobroMsg'); msg.innerHTML = '';
-      if (e1 < 0 || t1 < 0 || e1 + t1 !== Math.round(total * 100)) {
-        const box = document.createElement('div'); box.className = 'msg error';
-        box.textContent = `El efectivo y la transferencia deben sumar ${pesos(total)}.`;
-        msg.appendChild(box); return;
-      }
-      resultado = { pago_efectivo: e1 / 100, pago_transferencia: t1 / 100 };
-      dlg.close();
-    };
-    dlg.onclose = () => resolve(resultado);
-    dlg.showModal();
+  return PanelComun.pedirCobro({
+    titulo: `${corregir ? 'Corregir cobro' : 'Registrar cobro'} del pedido #${p.id}`,
+    detalle: `${p.nombre} · Total a cobrar: ${pesos(total)}`,
+    total,
+    confirmar: corregir ? 'Guardar corrección' : 'Confirmar cobro',
+    previo: corregir ? { ef: Number(p.pago_efectivo), tr: Number(p.pago_transferencia) } : null,
   });
 }
 
@@ -527,6 +596,9 @@ async function cargarConfig() {
     ? 'Todavía no hay precios del bowl cargados: hacen falta para poder cargar cierres de caja.'
     : `Hoy rigen: ${pesos(c.precio_bowl_efectivo)} en efectivo y ${pesos(c.precio_bowl_transferencia)} por transferencia (desde el ${ddmm(c.precio_bowl_vigente_desde)}).`;
   $('#precio_bowl_desde').value = ''; // la fecha es siempre de un cambio nuevo
+  $('#poteVigente').textContent = (c.precio_pote_medio == null && c.precio_pote_kilo == null)
+    ? 'Todavía no hay precios de los potes cargados: hacen falta para cargar pedidos de delivery.'
+    : `Hoy rigen: ${c.precio_pote_medio == null ? 'pote de ½ kilo sin precio' : 'pote de ½ kilo ' + pesos(c.precio_pote_medio)} · ${c.precio_pote_kilo == null ? 'pote de 1 kilo sin precio' : 'pote de 1 kilo ' + pesos(c.precio_pote_kilo)}.`;
   const precios = await api('/caja/precios');
   const tb = $('#bowlHistorial'); tb.innerHTML = '';
   $('#bowlHistorialVacio').hidden = precios.length > 0;
@@ -557,7 +629,9 @@ $('#filtros').addEventListener('input', () => { clearTimeout(debounce); debounce
 $('#filtros').addEventListener('submit', e => e.preventDefault());
 $('#limpiarFiltros').addEventListener('click', () => { $('#filtros').reset(); cargarPedidos(); });
 cargarStats(); cargarPedidos(); cargarConfig();
-Caja.iniciar({ api, $, pesos, ddmm, irAConfiguracion: () => document.querySelector('.tabs button[data-tab="config"]').click() });
+const panel = { api, $, pesos, ddmm, irAConfiguracion: () => document.querySelector('.tabs button[data-tab="config"]').click() };
+Caja.iniciar(panel);
+Delivery.iniciar(panel);
 </script>
 </body>
 </html>

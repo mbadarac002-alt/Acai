@@ -90,6 +90,32 @@ Además muestra el desglose por punto de venta (bowls, ventas, gastos, utilidad,
 
 El panel se adapta a celular, tablet y PC: en pantallas chicas los listados se muestran como tarjetas y los campos son cómodos para el dedo. Se usa desde el navegador del teléfono.
 
+## Delivery
+
+La pestaña **Delivery** del panel registra los pedidos a domicilio de potes de **½ kilo** y de **1 kilo**. Las reglas completas están en la sección 10 de [spec.md](spec.md); lo verificado, en [verificacion-delivery.md](verificacion-delivery.md).
+
+- **Precios:** se cargan en Configuración (pote de ½ kilo y de 1 kilo). Cada pedido guarda los precios con que se cargó, así que cambiarlos después no altera los anteriores.
+- **Alta:** DNI, nombre, dirección, teléfono, fecha de entrega (libre), cantidad de potes (hasta 50 de cada tipo) y observaciones. Al escribir un DNI conocido se autocompletan los datos del último pedido. Los clientes de delivery van aparte de los mayoristas.
+- **Ajuste:** cada pedido puede llevar un **descuento** o un **cargo** de monto fijo, con motivo. El total lo calcula el servidor y puede ser $0 (pedido regalado).
+- **Estados:** recibido → entregado → cobrado. Al cobrar se indica efectivo, transferencia o una combinación (deben sumar el total). Cobrado es definitivo, pero se puede **corregir el cobro**. Un pedido no cobrado se puede editar; cualquiera se puede eliminar con motivo.
+- **Caja:** las ventas cobradas entran solas en el Resumen (cuentan el día del cobro) y hay una tabla **por unidad de negocio** (mayorista, minorista, delivery).
+
+### Datos de ejemplo
+
+Para probar el panel con datos de muestra (pedidos, cierres, gastos y delivery) con el servidor andando:
+
+```bash
+npm run demo
+```
+
+Se niega a cargar si el servidor ya tiene datos, para no mezclar ejemplos con datos reales (`--forzar` lo carga igual).
+
+## Documentación interactiva de la API
+
+En `/api-docs` (con el mismo usuario y contraseña del panel) hay una pantalla donde se puede **probar cada función del backend a mano**, sin usar el panel: configuración, puntos de venta, caja y delivery. Cada operación trae ejemplos precargados: se toca **Try it out** y **Execute**. Hace falta conexión a internet para cargar la pantalla. Ojo: lo que se pruebe ahí escribe en la base de datos que esté usando el servidor.
+
+El archivo con la descripción de las funciones es `src/openapi.js` (también disponible en `/api-docs/openapi.json`). Un test comprueba que esté al día con las rutas reales y que sus ejemplos funcionen, así que si se agrega o se cambia una ruta hay que actualizarlo.
+
 ## Configuración (variables de entorno)
 
 | Variable | Uso | Por defecto |
@@ -121,4 +147,11 @@ Railway bloquea SMTP en sus planes Trial y Hobby, por eso para mails se usa Rese
 npm test
 ```
 
-Incluye las pruebas de los pedidos mayoristas y las del módulo de caja (`test/caja-*.test.js`).
+Incluye las pruebas de los pedidos mayoristas, las del módulo de caja (`test/caja-*.test.js`) y las del delivery (`test/delivery-*.test.js`).
+
+Además hay una suite aparte, **pytest**, que prueba la API de punta a punta como caja negra (levanta el servidor con una base temporal; no toca tus datos):
+
+```bash
+pip install -r tests-api/requirements.txt
+pytest
+```

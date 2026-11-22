@@ -7,7 +7,7 @@ Este documento describe el comportamiento actual del sistema (derivado del códi
 
 **Actores**
 - **Cliente:** realiza pedidos desde una página pública, sin cuenta.
-- **Propietario:** administra precio, descuentos, estados de pedidos y consulta clientes desde `/admin`. También lleva la caja: carga los cierres diarios de los puntos de venta y los gastos generales, y consulta el resumen de resultados (sección 9).
+- **Propietario:** administra precio, descuentos, estados de pedidos y consulta clientes desde `/admin`. También lleva la caja: carga los cierres diarios de los puntos de venta y los gastos generales, y consulta el resumen de resultados (sección 9). Además carga los pedidos de delivery, que entran solos en ese resumen (sección 10).
 
 **Fuera de alcance (prototipo):** pagos online, cuentas de cliente, stock, múltiples productos, edición/cancelación de pedidos, historial de cambios de estado.
 
@@ -152,6 +152,8 @@ Error interno → 500 y rollback (cliente y pedido se registran en una sola tran
 
 Fechas `YYYY-MM-DD`, con `desde <= hasta` en cada rango. Valores inválidos → 400 `{ errores }`. El panel muestra además un resumen de lo filtrado (cantidad de pedidos, baldes y total).
 
+**Documentación interactiva de la API:** `GET /api-docs` muestra una pantalla (Swagger UI) donde cada función del panel se puede probar a mano, y `GET /api-docs/openapi.json` entrega el archivo OpenAPI. Ambas exigen el mismo acceso del panel. Cubren la configuración, los puntos de venta, la caja y el delivery (todavía no los pedidos mayoristas). La pantalla se carga desde un CDN con versión fija, así que requiere conexión. Las pruebas que se hacen desde ahí escriben en la base que esté usando el servidor.
+
 Validaciones de `PUT /config`: precio > 0; umbral entero ≥ 0; descuento 0–100; hora de corte `HH:MM`; email válido si se informa.
 
 ## 6. Configuración (entorno)
@@ -183,6 +185,8 @@ Validaciones de `PUT /config`: precio > 0; umbral entero ≥ 0; descuento 0–10
 
 - Pedidos mayoristas: `test/reglas.test.js` (reglas puras) y `test/api.test.js` (endpoints, migraciones y sintaxis de las páginas).
 - Caja: ver 9.8.
+- Delivery: ver 10.8; la verificación contra los criterios está en [verificacion-delivery.md](verificacion-delivery.md).
+- API completa (caja de pruebas externa): `tests-api/` (pytest, caja negra contra un servidor real; `pip install -r tests-api/requirements.txt` y `pytest`).
 
 ## 9. Módulo de administración (caja)
 
@@ -194,7 +198,7 @@ Permitir al propietario ver cuánto vende, gasta y gana el negocio, por día, po
 
 1. **Mayorista:** los pedidos ya desarrollados (secciones 1 a 8). Sus ingresos **no se cargan a mano**: salen de los pedidos en estado `cobrado`.
 2. **Minorista (al público):** ventas en la playa, en tres **puntos de venta**: Miramar 1, Miramar 2 y Chapadmalal. Los vendedores **no usan el sistema**: le rinden al propietario y **él carga** el cierre de caja de cada día. El bowl de açaí tiene **dos precios** (pago en efectivo y pago por transferencia); el vendedor informa **cuántos bowls vendió de cada tipo** y el sistema calcula los ingresos.
-3. **Delivery:** módulo futuro, **fuera de este MVP** (ver 9.9). El propietario ya describió cómo quiere registrarlo; se especificará aparte y se sumará al resumen como una unidad más. El diseño de la caja ya lo admite.
+3. **Delivery:** fuera del MVP de la caja; se especificó e implementó después, en la sección 10, y se suma al resumen como una unidad más.
 
 Además hay **gastos generales** del negocio (compra de baldes de açaí, envases descartables, etc.), sin punto de venta asociado.
 
@@ -493,7 +497,7 @@ Los cálculos viven en funciones puras testeables, como `src/reglas.js`. La pant
 
 ### 9.9 Fuera de alcance (MVP)
 
-- Módulo de **delivery**.
+- Módulo de **delivery** (se hizo aparte: sección 10).
 - **Prorrateo** de compras grandes entre meses y reparto de gastos generales entre unidades.
 - **Cierre y bloqueo** de días o meses (todo es siempre corregible).
 - **Historial de correcciones** (se guarda solo cuándo se corrigió, no los valores anteriores; decidido).
@@ -536,3 +540,263 @@ Los cálculos viven en funciones puras testeables, como `src/reglas.js`. La pant
 2. ¿Los pedidos mayoristas pueden cobrarse un día y eliminarse días después? Hoy, eliminar un pedido cobrado lo saca retroactivamente de los resúmenes de ese día, porque no hay días cerrados. ¿Es aceptable?
 3. ¿El **costo de la mercadería** debe verse alguna vez asociado a las ventas (margen real), o alcanza con la utilidad relativa y el resultado por separado?
 4. **Delivery:** el propietario describió cómo quiere registrarlo (se carga desde el panel, con potes de medio kilo y de un kilo, estados recibido, entregado y cobrado, y cobro en efectivo o por transferencia). Se especificará aparte y se sumará al resumen como una unidad más. Pendiente definir: costo de envío, si el precio total puede editarse a mano, si tiene gastos propios, si se autocompletan los clientes que repiten y si los clientes van separados de los mayoristas.
+
+## 10. Módulo de delivery
+
+> **Estado: IMPLEMENTADO (2026-11-19).** Verificado contra los criterios de 10.7 (ver [verificacion-delivery.md](verificacion-delivery.md)); el plan ([plan-delivery.md](plan-delivery.md)) está terminado. Todo lo definido fue confirmado por el propietario (2026-11-18, ver 10.10). Metodología: Specification Driven Development (primero se aprueba esta sección, después el plan y recién entonces el código, tarea por tarea y con el test primero).
+
+### 10.1 Objetivo y alcance del MVP
+
+Registrar los **pedidos a domicilio** de potes de açaí de **medio kilo** y de **un kilo**, y que las ventas cobradas entren solas en el resumen de la caja (sección 9) como la tercera unidad del negocio, junto al mayorista y al minorista.
+
+- Los pedidos de delivery **los carga el propietario** desde una pestaña nueva del panel, **Delivery**. No hay formulario público para clientes ni notificaciones.
+- Un pedido puede llevar potes de los dos tamaños a la vez.
+- El precio se **calcula** con el precio unitario de cada pote, que se carga en la configuración del panel. El total **no se edita a mano**.
+- Para los casos especiales, cada pedido puede llevar un **ajuste**: un **descuento** (por ejemplo, a familiares) o un **cargo** (por una circunstancia particular, como el horario o la distancia de la entrega), siempre con su motivo.
+- Estados: *recibido*, *entregado* y *cobrado*. Al pasar a cobrado se informa si se pagó en **efectivo**, por **transferencia** o con una **combinación** de ambas, y esa venta aparece en la caja sin cargarla dos veces.
+
+**Actor único:** el propietario, con el acceso al panel que ya existe (HTTP Basic de `/admin`).
+
+### 10.2 Glosario
+
+| Término | Significado |
+|---|---|
+| Pedido de delivery | Un pedido a domicilio de un cliente, con uno o dos tipos de pote |
+| Pote de ½ kilo / pote de 1 kilo | Los dos únicos productos del delivery |
+| Precio del pote | Precio unitario de cada tamaño, configurado por el propietario |
+| Subtotal | `potes de ½ kilo × precio de ½ kilo + potes de 1 kilo × precio de 1 kilo` |
+| Ajuste | Descuento o cargo especial de un pedido, con su monto y su motivo |
+| Total del pedido | `subtotal − descuento` o `subtotal + cargo` (sin ajuste, es igual al subtotal) |
+| Venta de delivery | Pedido de delivery en estado `cobrado`, no eliminado; vale su total |
+| Cliente de delivery | Persona identificada por su DNI; se guardan sus últimos datos de contacto para autocompletar |
+
+### 10.3 Reglas de negocio
+
+**RD-1 Cliente y datos del pedido**
+- El cliente se identifica por **DNI** (solo dígitos, 7 a 9). Al guardar un pedido: DNI nuevo → se crea el cliente; DNI existente → se actualizan sus datos de contacto con los del pedido.
+- **Cada pedido guarda los datos de contacto que se usaron en él** (nombre, dirección y teléfono), porque la dirección puede cambiar de un pedido a otro: modificar un pedido nuevo no altera los anteriores.
+- Al escribir un DNI conocido, el panel **autocompleta** nombre, dirección y teléfono (siguen siendo editables).
+- Los clientes de delivery van en una tabla **aparte** de los clientes mayoristas y no aparecen en la pestaña Clientes.
+
+**RD-2 Productos, precios, ajuste y total**
+- Hay dos productos fijos: pote de ½ kilo y pote de 1 kilo. Las cantidades son enteros ≥ 0, **al menos una mayor que 0**, y hasta 50 de cada tipo.
+- Los dos precios unitarios se cargan en el panel de configuración (`precio_pote_medio` y `precio_pote_kilo`, en pesos, > 0).
+- **El pedido guarda los precios del momento en que se cargó** (como los pedidos mayoristas): cambiar los precios después no modifica los pedidos ya cargados.
+- `subtotal = potes_medio × precio_medio + potes_kilo × precio_kilo`.
+- **No hay costo de envío:** el precio es solo el de los potes.
+- **Ajuste (opcional):** para casos especiales el pedido puede llevar un `ajuste_tipo` (`descuento` o `cargo`), un `ajuste_monto` (pesos, > 0, monto fijo) y un `ajuste_motivo` (texto obligatorio, hasta 100 caracteres; por ejemplo "familiar", "horario nocturno" o "distancia"). Si hay ajuste, el total es `subtotal − ajuste_monto` (descuento) o `subtotal + ajuste_monto` (cargo). Sin ajuste, el total es igual al subtotal. El monto es fijo en pesos, no un porcentaje.
+- **El total no se puede escribir a mano:** siempre lo calcula el servidor. La única forma de modificarlo es el ajuste, que deja registrados el monto y el motivo.
+- **El total puede ser 0** (por ejemplo, para regalar un pedido): un descuento puede igualar el subtotal, pero **no superarlo**, así el total nunca es negativo.
+- Para cargar un pedido tiene que estar configurado el precio de **cada tipo de pote que se pide**. Si falta, responde 409: "Configurá el precio del pote de ½ kilo (o de 1 kilo) en Configuración antes de cargar el pedido."
+- No hay descuentos automáticos por volumen ni precios con vigencia por fecha.
+
+**RD-3 Fecha de entrega**
+- La carga el propietario y es obligatoria. Puede ser **cualquier fecha válida**, pasada o futura (se puede cargar un pedido ya entregado).
+
+**RD-4 Estados**
+- `recibido` (inicial) → `entregado` → `cobrado`. Entre `recibido` y `entregado` se puede ir y volver; también se puede pasar de `recibido` a `cobrado` directamente (por ejemplo, si se cobra al entregar).
+- **`cobrado` es final:** un pedido cobrado no puede cambiar de estado (409).
+
+**RD-5 Cobro**
+- Al pasar a `cobrado` hay que informar la **forma de pago**: *contado* (todo efectivo), *transferencia* (todo transferencia) o una **combinación** de ambas, indicando cuánto se cobró de cada una (como en los pedidos mayoristas, RN-5). `pago_efectivo + pago_transferencia` debe ser igual al **total** del pedido (ya con el ajuste), comparado en centavos; si no, responde 400 y el estado no cambia. Se guarda también `fecha_cobro` (`YYYY-MM-DD HH:MM`, hora local del negocio).
+- Si el total es **0** (pedido regalado) no hay nada que cobrar: se puede pasar a `cobrado` **sin informar montos** (ambos pagos quedan en 0) y se guarda igual `fecha_cobro`.
+- **Corregir cobro:** en un pedido cobrado se puede cambiar el reparto entre efectivo y transferencia (los nuevos montos también deben sumar el total). La fecha de cobro no cambia y se registra `cobro_corregido_en`. No se guarda el valor anterior. No aplica a un pedido de total 0, que no tiene cobro que corregir (409).
+
+**RD-6 Edición y borrado**
+- Un pedido que **no está cobrado** se puede **editar** (datos de contacto, cantidades, ajuste y fecha de entrega). Se recalcula el total con los precios que el pedido ya tenía; si de un tipo de pote no tenía precio (no estaba configurado cuando se cargó), toma el vigente. Si se cambia el DNI, el pedido pasa al cliente de ese DNI (se crea si es nuevo), y los datos de contacto del cliente, que se usan para autocompletar, solo se actualizan cuando el pedido editado es su pedido más reciente. Un pedido cobrado no se edita; si se cargó mal, se corrige la forma de pago o se elimina y se vuelve a cargar.
+- El borrado es **lógico** y **exige motivo** (`eliminado_en`, `motivo_eliminacion`); también se puede eliminar un pedido cobrado. Un pedido eliminado deja de contarse en el resumen y no se puede modificar. Se puede ver con un filtro.
+
+**RD-7 Integración con la caja**
+- Las ventas de delivery **no se cargan a mano en la caja**: el resumen las calcula en vivo a partir de los pedidos de delivery con `estado = 'cobrado'` y `eliminado_en IS NULL`. Un pedido nunca cuenta dos veces.
+- La **fecha de la venta es la del cobro** (`fecha_cobro`), no la de entrega ni la de carga (igual que los pedidos mayoristas).
+- Efectivo y transferencia según `pago_efectivo` y `pago_transferencia`; entre los dos suman el total del pedido, **neto del ajuste**.
+- Un pedido de total 0 cuenta como una venta de $0: suma 1 en `pedidos` y su subtotal regalado en `descuentos`, pero nada en efectivo ni transferencia.
+- **Ventas totales** pasa a ser `mayorista + minorista + delivery`. La utilidad relativa y el resultado se calculan igual que en 9.3 (RN-C6), con las ventas de delivery incluidas.
+- El resumen informa además, solo como dato, cuánto se otorgó en **descuentos** y cuánto se sumó en **cargos** en los pedidos cobrados del período.
+- El resumen muestra además una tabla **por unidad de negocio** (mayorista, minorista y delivery) con las ventas, los gastos propios y la **utilidad relativa de cada una** (`ventas − gastos propios`); la suma de las tres es igual a la utilidad relativa total. Hoy solo el minorista tiene gastos propios (los de sus puntos de venta), así que la utilidad relativa del mayorista y la del delivery son iguales a sus ventas. Los gastos generales no se reparten entre unidades.
+- No hay cierre diario del delivery, así que no genera avisos de días sin cierre.
+- **El delivery no tiene gastos propios** en este MVP: el propietario eligió registrar los casos especiales como ajuste del pedido. Si hay un gasto real (cadete, nafta), se carga como gasto general de la caja, que no se reparte entre unidades.
+
+### 10.4 Modelo de datos
+
+Los montos de las tablas nuevas son **INTEGER en centavos** (como en 9.4); la API recibe y devuelve pesos con hasta 2 decimales.
+
+#### `config` (tabla existente, claves nuevas)
+| Clave | Por defecto | Descripción |
+|---|---|---|
+| precio_pote_medio | `0` (sin configurar) | precio del pote de ½ kilo, en pesos |
+| precio_pote_kilo | `0` (sin configurar) | precio del pote de 1 kilo, en pesos |
+
+#### `clientes_delivery`
+| Campo | Tipo | Notas |
+|---|---|---|
+| id | INTEGER PK | |
+| dni | TEXT | único, solo dígitos |
+| nombre, direccion, telefono | TEXT | últimos datos usados (para autocompletar) |
+| creado_en, actualizado_en | TEXT | `YYYY-MM-DD HH:MM` |
+
+#### `pedidos_delivery`
+| Campo | Tipo | Notas |
+|---|---|---|
+| id | INTEGER PK | |
+| cliente_id | INTEGER FK | → clientes_delivery.id |
+| nombre, direccion, telefono | TEXT | datos de contacto usados en este pedido |
+| potes_medio, potes_kilo | INTEGER | cantidades ≥ 0, con CHECK `potes_medio + potes_kilo > 0` |
+| precio_medio, precio_kilo | INTEGER | centavos: precios unitarios al momento de cargar el pedido |
+| subtotal | INTEGER | centavos, calculado: `potes_medio × precio_medio + potes_kilo × precio_kilo` |
+| ajuste_tipo | TEXT | `descuento` \| `cargo`; `NULL` si no hay ajuste |
+| ajuste_monto | INTEGER | centavos, > 0 si hay ajuste; `0` si no |
+| ajuste_motivo | TEXT | obligatorio si hay ajuste; `''` si no |
+| total | INTEGER | centavos, calculado: `subtotal − ajuste_monto` (descuento), `subtotal + ajuste_monto` (cargo) o `subtotal`; CHECK `total >= 0` |
+| fecha_entrega | TEXT | `YYYY-MM-DD` |
+| estado | TEXT | CHECK `recibido` \| `entregado` \| `cobrado` |
+| pago_efectivo, pago_transferencia | INTEGER | centavos: cuánto del total se cobró en efectivo y por transferencia. Solo tienen valor si `estado = cobrado` (suman exactamente `total`); en otro estado valen 0 |
+| fecha_cobro | TEXT | `YYYY-MM-DD HH:MM`; `NULL` si no está cobrado |
+| cobro_corregido_en | TEXT | `NULL` si nunca se corrigió |
+| observaciones | TEXT | opcional, hasta 300 caracteres, `''` si no hay |
+| creado_en, actualizado_en | TEXT | `YYYY-MM-DD HH:MM` |
+| eliminado_en | TEXT | `NULL` si está activo (borrado lógico) |
+| motivo_eliminacion | TEXT | obligatorio al eliminar |
+
+Restricciones: `ajuste_tipo` y `ajuste_monto` van juntos (sin tipo, monto 0; con tipo, monto > 0), y en un pedido cobrado `pago_efectivo + pago_transferencia = total`.
+
+**Migración:** tablas nuevas (`CREATE TABLE IF NOT EXISTS` al arrancar) y dos claves nuevas de `config` (`INSERT OR IGNORE`). **No se modifica la estructura de ninguna tabla existente.**
+
+### 10.5 API (panel del propietario, mismo HTTP Basic que `/api/admin`)
+
+Los errores (400, 404 y 409) devuelven `{ errores: [...] }`. Montos en pesos; fechas `YYYY-MM-DD`.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET / PUT | `/api/admin/config` | **Existente.** Se agregan `precio_pote_medio` y `precio_pote_kilo` (en el GET, `null` si no están configurados). En el PUT son opcionales e independientes (vacío = no se modifica); si vienen, deben ser números > 0 |
+| GET | `/api/admin/delivery/clientes/:dni` | Datos de contacto del último pedido de ese DNI, para autocompletar (se descartan los caracteres no numéricos). 400 si el DNI no tiene entre 7 y 9 dígitos; 404 si no hay pedidos de ese DNI |
+| GET | `/api/admin/delivery/pedidos` | Lista de pedidos (fecha de entrega descendente). Filtros combinables: `dni` y `nombre` (contiene, sin distinguir mayúsculas ni acentos), `estado`, `desde` y `hasta` (rango de `fecha_entrega`, inclusivo), `eliminados` (vacío: solo activos; `solo`; `todos`) |
+| POST | `/api/admin/delivery/pedidos` | Crea un pedido. Body: `dni`, `nombre`, `direccion`, `telefono`, `potes_medio`, `potes_kilo`, `fecha_entrega`, `ajuste_tipo?`, `ajuste_monto?`, `ajuste_motivo?`, `observaciones?`. 201 con el pedido y sus campos calculados (`subtotal`, `total`). 400 si hay datos inválidos; 409 si falta el precio de algún tipo de pote pedido |
+| PUT | `/api/admin/delivery/pedidos/:id` | Edita un pedido no cobrado (mismos campos que el alta; conserva los precios del pedido). 404 si no existe o está eliminado; 409 si está cobrado |
+| PATCH | `/api/admin/delivery/pedidos/:id` | Cambia el estado. Body `{ estado }`; si es `cobrado`, también `{ pago_efectivo, pago_transferencia }` (números ≥ 0, uno puede omitirse = 0, deben sumar el total; en un pedido de total 0 no hacen falta). 400 si el estado es inválido o el pago no cuadra; 404 si no existe o está eliminado; 409 si ya está cobrado |
+| PATCH | `/api/admin/delivery/pedidos/:id/cobro` | Corrige el reparto del cobro de un pedido cobrado. Body `{ pago_efectivo, pago_transferencia }` (mismas reglas: ≥ 0 y suman el total). 400 si no cuadra; 409 si no está cobrado o si su total es 0 |
+| DELETE | `/api/admin/delivery/pedidos/:id` | Borrado lógico con `{ motivo }` obligatorio. 404 si no existe o ya está eliminado |
+
+**Validaciones del alta y la edición (400):** DNI de 7 a 9 dígitos (se descartan los caracteres no numéricos); nombre y dirección no vacíos; teléfono `^[\d\s+()-]{6,}$`; cantidades enteras de 0 a 50 con al menos una mayor que 0; fecha de entrega obligatoria y real; observaciones de hasta 300 caracteres. **Ajuste:** si viene `ajuste_tipo`, debe ser `descuento` o `cargo`, con `ajuste_monto` > 0 y `ajuste_motivo` no vacío (hasta 100 caracteres); si viene el monto o el motivo sin tipo, responde 400; un descuento mayor al subtotal responde 400 (si es igual, se acepta y el total queda en 0). Los campos de ajuste vacíos cuentan como "sin ajuste".
+
+**Cambios en el resumen de la caja** (`GET /api/admin/caja/resumen`, sección 9.5): cada período suma un bloque
+
+```
+delivery: { efectivo, transferencia, total, pedidos, descuentos, cargos }
+```
+
+donde `efectivo` y `transferencia` suman `pago_efectivo` y `pago_transferencia` de los pedidos cobrados del período, `total` es neto de ajustes, y `descuentos` y `cargos` son la suma de los montos de ajuste de los pedidos cobrados del período (solo informativo). `ventas_totales` pasa a ser `mayorista.total + minorista.ventas_total + delivery.total`. El resto de los campos mantiene su significado. Cuando no hay pedidos de delivery el resultado es idéntico al de hoy.
+
+### 10.6 Interfaz (panel `/admin`)
+
+- **Pestaña nueva Delivery** (entre Clientes y Caja), con dos partes:
+  - **Cargar pedido:** DNI (al completarlo busca y autocompleta nombre, dirección y teléfono), nombre, dirección, teléfono, cantidad de potes de ½ kilo y de 1 kilo (con el precio unitario visible), **ajuste opcional** (sin ajuste / descuento / cargo, con monto y motivo), fecha de entrega (hoy por defecto) y observaciones opcionales. Muestra en vivo el **subtotal, el ajuste y el total**, y avisa si un descuento supera el subtotal; si el total es 0 lo marca como pedido sin cargo.
+  - **Pedidos cargados:** filtros (cliente o DNI, estado, rango de fechas de entrega, eliminados), un resumen de lo filtrado (cantidad de pedidos, potes y total) y la lista, con el selector de estado. Cada pedido muestra el subtotal, el ajuste con su motivo y el total. Al elegir *Cobrado* se abre un diálogo para elegir la forma de pago: contado, transferencia o combinación (al cargar un monto, el otro se completa con lo que falta); si el total es 0, solo pide confirmar. Acciones: **Editar** (si no está cobrado), **Corregir cobro** (si está cobrado) y **Eliminar** (pide motivo).
+- **Configuración:** dos campos nuevos, "Precio del pote de ½ kilo" y "Precio del pote de 1 kilo".
+- **Resumen de la caja:** una línea nueva "Ventas de delivery" en la cuenta completa, con la cantidad de pedidos, el desglose efectivo y transferencia, y cuánto se otorgó en descuentos y se sumó en cargos; el total queda incluido en las ventas totales. Además, una tabla **Por unidad de negocio** (mayorista, minorista y delivery) con las ventas, los gastos propios y la utilidad relativa de cada una.
+- Igual que la caja, se adapta a celular, tablet y PC (listados como tarjetas en pantallas chicas).
+
+### 10.7 Criterios de aceptación
+
+En los ejemplos, precios: **pote de ½ kilo $6.000** y **pote de 1 kilo $11.000**.
+
+**Configuración de precios**
+- **Dado** `PUT /api/admin/config` con `precio_pote_medio` 6000 y `precio_pote_kilo` 11000, **entonces** `GET` los devuelve; con un precio ≤ 0 responde 400; sin esos campos (como el panel actual) sigue funcionando y no los modifica.
+- **Dado** que no están configurados, **entonces** `GET` devuelve `null` y no se puede cargar un pedido (409).
+
+**Alta de pedidos (RD-1, RD-2, RD-3)**
+- **Dado** 2 potes de ½ kilo y 1 de 1 kilo y sin ajuste, **cuando** se carga el pedido, **entonces** `subtotal = 2 × 6000 + 11000 = 23000`, `total = 23000`, estado `recibido`, y se guardan los precios usados (6000 y 11000).
+- **Dado** un pedido solo de potes de 1 kilo, o solo de ½ kilo, **entonces** se acepta.
+- **Dado** que solo está configurado el precio del pote de 1 kilo, **cuando** se carga un pedido solo de ese tipo, **entonces** se acepta; si incluye potes de ½ kilo, responde 409.
+- **Dado** un pedido cargado, **cuando** el propietario cambia los precios, **entonces** ese pedido conserva sus precios, su subtotal y su total.
+- **Dado** ambas cantidades en 0, una cantidad negativa o no entera, o más de 50 de un tipo, **entonces** responde 400 y no se guarda nada.
+- **Dado** un DNI de menos de 7 o más de 9 dígitos, nombre o dirección vacíos, teléfono inválido o fecha de entrega faltante o inexistente, **entonces** responde 400.
+- **Dado** una fecha de entrega pasada o futura, **entonces** se acepta.
+- **Dado** un DNI nuevo, **entonces** se crea el cliente; **dado** un DNI existente, **entonces** se actualizan sus datos de contacto.
+- **Dado** un segundo pedido del mismo DNI con otra dirección, **entonces** el primer pedido conserva su dirección original.
+- **Dado** `GET /delivery/clientes/:dni` con un DNI conocido, **entonces** devuelve los datos del último pedido; con uno desconocido, 404.
+- **Dado** un DNI de delivery que también es cliente mayorista, **entonces** no se mezclan: cada tabla tiene sus datos.
+- **Dado** un `total` enviado en el body, **entonces** se ignora: el total siempre lo calcula el servidor.
+
+**Ajuste: descuento o cargo (RD-2)**
+- **Dado** el pedido de subtotal 23.000 con un descuento de 3.000 y motivo "familiar", **entonces** `total = 20000` y se guardan el tipo, el monto y el motivo.
+- **Dado** el mismo pedido con un cargo de 2.000 y motivo "distancia", **entonces** `total = 25000`.
+- **Dado** un pedido sin ajuste, **entonces** `ajuste_tipo` es `null`, el monto 0 y el total igual al subtotal.
+- **Dado** un ajuste sin motivo, con tipo distinto de `descuento` o `cargo`, con monto ≤ 0, o un monto o motivo sin tipo, **entonces** responde 400 y no se guarda nada.
+- **Dado** un descuento mayor al subtotal, **entonces** responde 400 y no se guarda nada.
+- **Dado** un descuento igual al subtotal (por ejemplo, 23.000 sobre un subtotal de 23.000, motivo "regalo"), **entonces** se acepta con `total = 0`.
+- **Dado** un pedido con ajuste, **cuando** el propietario cambia los precios de los potes, **entonces** el pedido conserva su subtotal, su ajuste y su total.
+
+**Estados y cobro (RD-4, RD-5)**
+- **Dado** un pedido `recibido`, **cuando** se pasa a `entregado`, **entonces** se acepta, y se puede volver a `recibido`.
+- **Dado** un pedido de total 23.000, **cuando** se pasa a `cobrado` con `pago_efectivo` 23000 (o con `pago_transferencia` 23000, o con una combinación de 15000 en efectivo y 8000 por transferencia), **entonces** se guarda el pago y `fecha_cobro`; puede hacerse desde `recibido` o desde `entregado`.
+- **Dado** un pedido de total 23.000, **cuando** se pasa a `cobrado` sin montos, con un monto negativo o con montos que no suman el total (por ejemplo 10000 + 5000), **entonces** responde 400 y el estado no cambia.
+- **Dado** un pedido de total 0, **cuando** se pasa a `cobrado` sin montos, **entonces** se acepta, ambos pagos quedan en 0 y se guarda `fecha_cobro`; si se intenta corregir su cobro, responde 409.
+- **Dado** un pedido cobrado, **cuando** se intenta cambiar su estado, **entonces** responde 409.
+- **Dado** un pedido de 23.000 cobrado en efectivo, **cuando** se corrige el cobro a 8000 en efectivo y 15000 por transferencia, **entonces** cambia el reparto, se completa `cobro_corregido_en` y la fecha de cobro no cambia; si los montos no suman el total, responde 400.
+- **Dado** un pedido no cobrado, **cuando** se intenta corregir el cobro, **entonces** responde 409.
+
+**Edición y borrado (RD-6)**
+- **Dado** un pedido no cobrado, **cuando** se editan las cantidades, **entonces** se recalcula el subtotal y el total con los precios que el pedido ya tenía y con su ajuste.
+- **Dado** un pedido no cobrado, **cuando** se quita o se cambia el ajuste, **entonces** el total se recalcula.
+- **Dado** un pedido cobrado, **cuando** se intenta editar, **entonces** responde 409.
+- **Dado** un pedido, **cuando** se elimina sin motivo, **entonces** responde 400; con motivo, deja de verse en los listados normales, aparece con el filtro `eliminados` y ya no se puede modificar.
+- **Dado** un pedido inexistente o ya eliminado, **entonces** editar, cambiar estado, corregir cobro y eliminar responden 404.
+
+**Integración con la caja (RD-7)**
+- **Dado** un pedido de $23.000 cobrado hoy con 15.000 en efectivo y 8.000 por transferencia, **entonces** `delivery` suma efectivo 15000, transferencia 8000, total 23000 y 1 pedido.
+- **Dado** un pedido de $23.000 sin ajuste que se cobra hoy en efectivo, **cuando** se pide el resumen de hoy, **entonces** `delivery` suma efectivo 23000, transferencia 0, total 23000, 1 pedido, descuentos 0 y cargos 0, y `ventas_totales` lo incluye.
+- **Dado** un pedido de subtotal 23.000 con descuento de 3.000 que se cobra por transferencia, **entonces** `delivery` suma transferencia 20000, total 20000 y descuentos 3000.
+- **Dado** un pedido con un cargo de 2.000 cobrado en efectivo, **entonces** `delivery.total` suma su total (con el cargo) y `cargos` suma 2000.
+- **Dado** un pedido regalado (total 0) cobrado hoy, **entonces** `delivery` suma 1 pedido, total 0 y `descuentos` igual a su subtotal, sin efectivo ni transferencia.
+- **Dado** un pedido cobrado el viernes y entregado el lunes, **cuando** se pide el resumen del lunes, **entonces** no aparece; en el del viernes sí.
+- **Dado** un pedido cobrado en efectivo cuyo cobro se corrige a transferencia, **entonces** el resumen mueve el monto a transferencia y el total no cambia.
+- **Dado** un pedido recibido, entregado (sin cobrar) o eliminado, **entonces** no suma en ningún resumen, ni en sus descuentos o cargos.
+- **Dado** mayorista 5.000, minorista con ventas 12.000 y gastos 2.000, delivery 23.000 y gastos generales 4.000, **entonces** `ventas_totales = 5000 + 12000 + 23000 = 40000`, `utilidad_relativa = 40000 − 2000 = 38000` y `resultado = 38000 − 4000 = 34000`.
+- **Dado** mayorista 5.000, minorista con ventas 12.000 y gastos 2.000, y delivery 23.000, **entonces** las utilidades relativas por unidad son 5.000 (mayorista, sin gastos propios), 10.000 (minorista) y 23.000 (delivery), y su suma, 38.000, es igual a la `utilidad_relativa` total.
+- **Dado** `agrupar` día, semana o mes, **entonces** la suma de las ventas de delivery de los períodos es igual a la del `total` del rango.
+- **Dado** un rango sin pedidos de delivery, **entonces** `delivery` vale todo cero y los demás números son idénticos a los de antes de este módulo.
+
+**Seguridad y datos existentes**
+- **Dado** una llamada a cualquier ruta `/api/admin/delivery/*` sin credenciales, **entonces** responde 401.
+- **Dada** una base creada antes de este módulo, **cuando** arranca la aplicación, **entonces** las tablas nuevas se crean y los pedidos mayoristas, clientes, caja y configuración existentes no cambian.
+
+### 10.8 Pruebas
+
+Se agregan a `npm test`, siguiendo los criterios de 10.7, con la misma organización que la caja: reglas puras (subtotal, ajuste, total y validaciones) en un archivo propio, y los endpoints, la integración con el resumen y la base anterior en archivos aparte. Los cálculos viven en funciones puras testeables. La pantalla se verifica a mano en el navegador y, en lo que es lógica pura (el total en vivo), comparándola con la del servidor.
+
+### 10.9 Fuera de alcance (MVP)
+
+- **Costo de envío** fijo y zonas de reparto (los casos especiales se resuelven con el ajuste del pedido).
+- **Repartidores, rutas y seguimiento** de los pedidos.
+- Descuentos **automáticos o por porcentaje** (el ajuste es un monto fijo con motivo) y edición del total a mano.
+- Otros productos o tamaños, y **stock**.
+- Que el **cliente** cargue su pedido, y notificaciones por mail o Telegram.
+- Cobro **parcial** (siempre se cobra el total del pedido, aunque se reparta entre efectivo y transferencia).
+- **Historial** de cambios de un pedido o de sus cobros.
+- **Gastos propios** del delivery y reparto de los gastos generales entre unidades (sus gastos reales van a los gastos generales).
+- Precios de los potes con **vigencia por fecha**.
+
+### 10.10 Supuestos y preguntas abiertas
+
+**Confirmado por el propietario (2026-11-18)**
+- Lo carga él, desde una pestaña nueva del panel; los datos del cliente son DNI, nombre, dirección y teléfono.
+- Productos: pote de ½ kilo y pote de 1 kilo, de los dos en el mismo pedido, con **hasta 50 de cada tipo** por pedido.
+- El precio sale de los dos precios unitarios cargados en el panel; **el total es solo el de los potes**, sin costo de envío, y **no se edita a mano**.
+- **En lugar de gastos propios del delivery, cada pedido puede llevar un ajuste:** un descuento para casos especiales (por ejemplo, familiares) o un cargo por una circunstancia particular (horario o distancia de la entrega, por ejemplo). **El monto es fijo en pesos**, con motivo.
+- **El total puede ser 0**, para regalar un pedido; ese pedido se pasa a cobrado sin informar montos y cuenta como una venta de $0.
+- Los clientes de delivery van **aparte** de los mayoristas y se **autocompletan** al escribir un DNI conocido.
+- **Cada pedido guarda su propia dirección**, porque puede variar.
+- Se puede **editar** un pedido no cobrado, **corregir el cobro** y **eliminar con motivo**.
+- La **fecha de entrega** la carga él y es **libre** (pasada o futura).
+- El pedido tiene un campo de **observaciones** opcional.
+- Estados recibido, entregado y cobrado.
+- **El cobro puede ser en efectivo, por transferencia o una combinación de ambas**, y pasa a la caja.
+- **Los precios de los potes no tienen vigencia por fecha:** cada pedido guarda los que regían al cargarlo.
+- **La venta cuenta el día del cobro**, no el de la entrega.
+- El resumen informa **cuánto se descontó y cuánto se cargó** en el período.
+- **El delivery no tiene gastos propios** y para su utilidad **alcanza con sus ventas netas** de descuentos y cargos. La utilidad por separado se ve en una tabla **por unidad de negocio** del resumen (mayorista, minorista, delivery).
+
+**Supuestos sin confirmar:** ninguno.
+
+**Preguntas abiertas:** ninguna.
