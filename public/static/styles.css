@@ -153,3 +153,25 @@ table.tarjetas tr.sin-mov td { color: var(--muted); }
   #menu { gap: 6px; }
   #menu button { padding: 8px 10px; font-size: .85rem; }
 }
+
+/* ---------- Asistente ---------- */
+.chat { display: flex; flex-direction: column; gap: 10px; max-height: 55vh; min-height: 140px; overflow-y: auto; padding: 4px 2px 10px; }
+.burbuja { max-width: 92%; padding: 10px 14px; border-radius: 12px; }
+.burbuja p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.burbuja.user { align-self: flex-end; background: var(--acai); color: #fff; }
+.burbuja.assistant { align-self: flex-start; background: var(--acai-claro); }
+.burbuja.error { align-self: stretch; max-width: 100%; background: var(--error-bg); color: var(--error); }
+.burbuja.pensando { color: var(--muted); font-style: italic; }
+.chat-form { margin-top: 10px; }
+.chat-form textarea { width: 100%; resize: vertical; margin: 4px 0 8px; }
+.propuesta { margin-top: 10px; background: #fff; color: var(--texto); border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; }
+.propuesta h3 { margin: 0 0 8px; font-size: 1rem; color: var(--acai); }
+.propuesta-lineas { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0 0 8px; }
+.propuesta-lineas dt { color: var(--muted); }
+.propuesta-lineas dd { margin: 0; overflow-wrap: anywhere; }
+.propuesta-estado { margin: 0 0 8px; font-weight: 600; }
+.propuesta-estado.ok { color: var(--ok); }
+.propuesta-estado.error { color: var(--error); }
+.propuesta-estado.cancelada { color: var(--muted); }
+.act-error { color: var(--error); font-weight: 600; }
+@media (max-width: 600px) { .burbuja { max-width: 100%; } .propuesta-lineas { grid-template-columns: 1fr; gap: 0; } .propuesta-lineas dd { margin-bottom: 6px; } }

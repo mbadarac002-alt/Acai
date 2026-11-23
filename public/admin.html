@@ -49,6 +49,7 @@
       <button type="button" data-seccion="carros">Gestión carros</button>
       <button type="button" data-seccion="gastos">Gastos generales</button>
       <button type="button" data-seccion="resumen">Resumen general</button>
+      <button type="button" data-seccion="asistente">Asistente</button>
       <button type="button" data-seccion="config">Configuración</button>
     </nav>
 
@@ -408,6 +409,27 @@
         </div>
       </div>
     </div>
+    <div id="tab-asistente" hidden>
+      <section class="card">
+        <h2>Asistente</h2>
+        <p id="asEstado" class="hint"></p>
+        <div id="asChat" class="chat" aria-live="polite"></div>
+        <form id="asForm" class="chat-form" novalidate>
+          <label for="asTexto" class="hint">Tu mensaje <span>(Enter envía, Shift+Enter hace un salto de línea)</span></label>
+          <textarea id="asTexto" rows="2" maxlength="2000" placeholder="Por ejemplo: ¿cuánto vendimos esta semana?"></textarea>
+          <div class="acciones">
+            <button type="button" class="secundario" id="asNueva">Nueva conversación</button>
+            <button type="submit" id="asEnviar">Enviar</button>
+          </div>
+        </form>
+        <p class="hint">El asistente prepara cierres, gastos y pedidos de delivery, pero no guarda nada hasta que toques <strong>Confirmar</strong>. Para eliminar o corregir, usá las pantallas del panel.</p>
+      </section>
+      <section class="card">
+        <h2>Actividad del asistente</h2>
+        <div id="asActividad"></div>
+      </section>
+    </div>
+
     <section class="card" id="tab-config" hidden>
       <h2>Configuración</h2>
       <form id="configForm" novalidate>
@@ -484,6 +506,8 @@
 <script src="/static/pedido-alta.js"></script>
 <script src="/static/delivery-calculo.js"></script>
 <script src="/static/delivery.js"></script>
+<script src="/static/asistente-calculo.js"></script>
+<script src="/static/asistente.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const pesos = n => '$' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -506,6 +530,7 @@ function irASeccion(id, { actualizarDireccion = true } = {}) {
   if (['inicio', 'pedidos', 'delivery', 'carros'].includes(seccion.id)) Inicio.refrescar();
   if (seccion.id === 'pedidos') { PedidoAlta.mostrar(); cargarStats(); cargarPedidos(); cargarClientes(); }
   if (seccion.id === 'delivery') Delivery.mostrar();
+  if (seccion.id === 'asistente') Asistente.mostrar();
   if (seccion.vistaCaja) Caja.abrir(seccion.vistaCaja);
   window.scrollTo(0, 0);
 }
@@ -687,6 +712,7 @@ Inicio.registrar('delivery', 'res-delivery'); Inicio.registrar('carros', 'res-ca
 PedidoAlta.iniciar({ ...panel, alCrear: () => { cargarStats(); cargarPedidos(); cargarClientes(); } });
 Caja.iniciar(panel);
 Delivery.iniciar(panel);
+Asistente.iniciar(panel);
 irASeccion(Menu.seccionDeHash(location.hash), { actualizarDireccion: false });
 </script>
 </body>
