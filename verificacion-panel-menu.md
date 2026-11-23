@@ -14,7 +14,7 @@ Se recorrieron los criterios de la sección 4 de [spec-panel-menu.md](spec-panel
 | Alta correcta: aparece en el listado, se actualiza el resumen y se envía la notificación | ✔ | Navegador: el pedido #10 apareció, el contador pasó de 9 a 10 y el aviso se generó (sin servicio de mail configurado, el mail quedó guardado en `data/outbox`) |
 | El Resumen general es idéntico al de hoy | ✔ | Es la misma vista de la caja, sin cambios de código; el resumen se cargó con su cuenta completa |
 | Cierre y gasto: cargar, corregir y eliminar funciona como antes | ✔ | Navegador, en Gestión carros y Gastos generales: se creó, corrigió y eliminó un gasto y un cierre; el cierre mostró esperado y diferencia correctos |
-| Pedido mayorista: cobrar (combinado con el resto autocompletado), corregir y eliminar | ✔ | Navegador: cobrado $27.000 + $81.000; corregido a transferencia, con "corregido" registrado |
+| Pedido mayorista: cobrar (combinado con el resto autocompletado) y corregir el cobro | ✔ | Navegador: cobrado $27.000 + $81.000; corregido a transferencia, con "corregido" registrado |
 | Delivery: cobrar y corregir el cobro | ✔ | Navegador: cobrado en efectivo y corregido a transferencia |
 | Recargar en `/admin#delivery` vuelve a Gestión delivery | ✔ | Navegador; `menu.test.js` (`seccionDeHash`) |
 | Celular: menú y secciones sin scroll horizontal de la página | ✔ | Probado con un ancho de 390 px: ninguna sección desborda. En celular el menú ocupa 3 filas (botones más compactos) |
