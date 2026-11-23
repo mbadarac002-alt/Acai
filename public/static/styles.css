@@ -149,3 +149,7 @@ table.tarjetas tr.sin-mov td { color: var(--muted); }
 .inicio-grilla .stats { grid-template-columns: repeat(2, 1fr); margin-bottom: 12px; }
 .encabezado-accion { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .encabezado-accion h2 { margin: 0; }
+@media (max-width: 600px) {
+  #menu { gap: 6px; }
+  #menu button { padding: 8px 10px; font-size: .85rem; }
+}
