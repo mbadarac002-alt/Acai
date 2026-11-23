@@ -139,3 +139,11 @@ table.tarjetas tr.sin-mov td { color: var(--muted); }
   #r_destacados { grid-template-columns: 1fr; }
   #r_destacados .stat .v { overflow-wrap: anywhere; }
 }
+
+/* Resúmenes por unidad (Inicio y gestiones) */
+.periodo-selector { margin-bottom: 12px; }
+.periodo-selector .tabs { margin-bottom: 4px; }
+.titulo-seccion { margin: 0 0 12px; }
+.inicio-grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+.inicio-grilla .card { margin-bottom: 0; }
+.inicio-grilla .stats { grid-template-columns: repeat(2, 1fr); margin-bottom: 12px; }

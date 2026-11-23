@@ -52,13 +52,15 @@
       <button type="button" data-seccion="config">Configuración</button>
     </nav>
 
-    <section class="card" id="tab-inicio">
-      <h2>Inicio</h2>
-      <p class="hint">Resumen general del negocio (próximamente). Mientras tanto, elegí una sección del menú.</p>
-    </section>
+    <div id="tab-inicio">
+      <h2 class="titulo-seccion">Inicio</h2>
+      <div id="res-inicio"></div>
+    </div>
 
     <section class="card" id="tab-pedidos" hidden>
       <h2>Pedidos</h2>
+      <div id="res-pedidos"></div>
+      <h3 class="subtitulo">Estado de los pedidos</h3>
       <div class="stats" id="stats"></div>
       <form id="filtros" novalidate>
         <div class="grid">
@@ -111,6 +113,10 @@
     </section>
 
     <div id="tab-delivery" hidden>
+      <section class="card">
+        <h2>Resumen de delivery</h2>
+        <div id="res-delivery"></div>
+      </section>
       <section class="card">
         <h2 id="dlTitulo">Cargar pedido de delivery</h2>
         <div class="aviso" id="dlSinPrecios" hidden></div>
@@ -189,6 +195,10 @@
 
     <div id="tab-caja" hidden>
       <div id="vista-cierre">
+        <section class="card">
+          <h2>Resumen de carros</h2>
+          <div id="res-carros"></div>
+        </section>
         <section class="card">
           <h2 id="cierreTitulo">Cargar cierre del día</h2>
           <div class="aviso" id="cierreSinPrecios" hidden></div>
@@ -442,6 +452,7 @@
 <script src="/static/inicio-calculo.js"></script>
 <script src="/static/caja-calculo.js"></script>
 <script src="/static/caja.js"></script>
+<script src="/static/inicio.js"></script>
 <script src="/static/delivery-calculo.js"></script>
 <script src="/static/delivery.js"></script>
 <script>
@@ -463,6 +474,7 @@ function irASeccion(id, { actualizarDireccion = true } = {}) {
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.seccion === seccion.id));
   new Set(Menu.SECCIONES.flatMap(s => s.bloques)).forEach(b => { $('#' + b).hidden = !visibles.has(b); });
   if (actualizarDireccion && location.hash !== '#' + seccion.id) history.pushState(null, '', '#' + seccion.id);
+  if (['inicio', 'pedidos', 'delivery', 'carros'].includes(seccion.id)) Inicio.refrescar();
   if (seccion.id === 'pedidos') { cargarStats(); cargarPedidos(); cargarClientes(); }
   if (seccion.id === 'delivery') Delivery.mostrar();
   if (seccion.vistaCaja) Caja.abrir(seccion.vistaCaja);
@@ -640,6 +652,9 @@ $('#filtros').addEventListener('submit', e => e.preventDefault());
 $('#limpiarFiltros').addEventListener('click', () => { $('#filtros').reset(); cargarPedidos(); });
 cargarConfig();
 const panel = { api, $, pesos, ddmm, irAConfiguracion: () => irASeccion('config') };
+Inicio.iniciar({ ...panel, ir: id => irASeccion(id) });
+Inicio.registrar('inicio', 'res-inicio'); Inicio.registrar('pedidos', 'res-pedidos');
+Inicio.registrar('delivery', 'res-delivery'); Inicio.registrar('carros', 'res-carros');
 Caja.iniciar(panel);
 Delivery.iniciar(panel);
 irASeccion(Menu.seccionDeHash(location.hash), { actualizarDireccion: false });
