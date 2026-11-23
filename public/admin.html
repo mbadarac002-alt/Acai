@@ -42,17 +42,24 @@
     </form>
   </dialog>
   <main class="wrap">
-    <div class="stats" id="stats"></div>
-    <div class="tabs">
-      <button data-tab="pedidos" class="activo">Pedidos</button>
-      <button data-tab="clientes">Clientes</button>
-      <button data-tab="delivery">Delivery</button>
-      <button data-tab="caja">Caja</button>
-      <button data-tab="config">Configuración</button>
-    </div>
+    <nav class="tabs" id="menu" aria-label="Secciones del panel">
+      <button type="button" data-seccion="inicio" class="activo">Inicio</button>
+      <button type="button" data-seccion="pedidos">Gestión pedidos</button>
+      <button type="button" data-seccion="delivery">Gestión delivery</button>
+      <button type="button" data-seccion="carros">Gestión carros</button>
+      <button type="button" data-seccion="gastos">Gastos generales</button>
+      <button type="button" data-seccion="resumen">Resumen general</button>
+      <button type="button" data-seccion="config">Configuración</button>
+    </nav>
 
-    <section class="card" id="tab-pedidos">
+    <section class="card" id="tab-inicio">
+      <h2>Inicio</h2>
+      <p class="hint">Resumen general del negocio (próximamente). Mientras tanto, elegí una sección del menú.</p>
+    </section>
+
+    <section class="card" id="tab-pedidos" hidden>
       <h2>Pedidos</h2>
+      <div class="stats" id="stats"></div>
       <form id="filtros" novalidate>
         <div class="grid">
           <div class="field"><label for="f_dni">DNI</label><input id="f_dni" name="dni" inputmode="numeric" placeholder="Parte del DNI"></div>
@@ -181,12 +188,6 @@
     </div>
 
     <div id="tab-caja" hidden>
-      <div class="tabs" id="cajaVistas">
-        <button type="button" data-vista="cierre" class="activo">Cierre diario</button>
-        <button type="button" data-vista="gastos">Gastos generales</button>
-        <button type="button" data-vista="resumen">Resumen</button>
-      </div>
-
       <div id="vista-cierre">
         <section class="card">
           <h2 id="cierreTitulo">Cargar cierre del día</h2>
@@ -437,6 +438,8 @@
   </main>
 
 <script src="/static/panel-comun.js"></script>
+<script src="/static/menu.js"></script>
+<script src="/static/inicio-calculo.js"></script>
 <script src="/static/caja-calculo.js"></script>
 <script src="/static/caja.js"></script>
 <script src="/static/delivery-calculo.js"></script>
@@ -453,13 +456,20 @@ const api = (url, opts = {}) => fetch('/api/admin' + url, {
 
 function td(text, cls) { const c = document.createElement('td'); c.textContent = text; if (cls) c.className = cls; return c; }
 
-document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.tabs button[data-tab]').forEach(x => x.classList.toggle('activo', x === b));
-  ['pedidos', 'clientes', 'delivery', 'caja', 'config'].forEach(t => $('#tab-' + t).hidden = t !== b.dataset.tab);
-  if (b.dataset.tab === 'clientes') cargarClientes();
-  if (b.dataset.tab === 'delivery') Delivery.mostrar();
-  if (b.dataset.tab === 'caja') Caja.mostrar();
-}));
+// Menú por secciones: cada sección muestra sus bloques (ver menu.js) y la activa queda en la dirección (/admin#delivery).
+function irASeccion(id, { actualizarDireccion = true } = {}) {
+  const seccion = Menu.SECCIONES.find(s => s.id === id) || Menu.SECCIONES[0];
+  const visibles = new Set(seccion.bloques);
+  document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.seccion === seccion.id));
+  new Set(Menu.SECCIONES.flatMap(s => s.bloques)).forEach(b => { $('#' + b).hidden = !visibles.has(b); });
+  if (actualizarDireccion && location.hash !== '#' + seccion.id) history.pushState(null, '', '#' + seccion.id);
+  if (seccion.id === 'pedidos') { cargarStats(); cargarPedidos(); cargarClientes(); }
+  if (seccion.id === 'delivery') Delivery.mostrar();
+  if (seccion.vistaCaja) Caja.abrir(seccion.vistaCaja);
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#menu button').forEach(b => b.addEventListener('click', () => irASeccion(b.dataset.seccion)));
+window.addEventListener('popstate', () => irASeccion(Menu.seccionDeHash(location.hash), { actualizarDireccion: false }));
 
 async function cargarStats() {
   const todos = await api('/pedidos');
@@ -628,10 +638,11 @@ let debounce;
 $('#filtros').addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(cargarPedidos, 250); });
 $('#filtros').addEventListener('submit', e => e.preventDefault());
 $('#limpiarFiltros').addEventListener('click', () => { $('#filtros').reset(); cargarPedidos(); });
-cargarStats(); cargarPedidos(); cargarConfig();
-const panel = { api, $, pesos, ddmm, irAConfiguracion: () => document.querySelector('.tabs button[data-tab="config"]').click() };
+cargarConfig();
+const panel = { api, $, pesos, ddmm, irAConfiguracion: () => irASeccion('config') };
 Caja.iniciar(panel);
 Delivery.iniciar(panel);
+irASeccion(Menu.seccionDeHash(location.hash), { actualizarDireccion: false });
 </script>
 </body>
 </html>

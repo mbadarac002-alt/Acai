@@ -75,12 +75,12 @@ test('resumen de gastos: lista vacía y centavos sin errores de coma flotante', 
   assert.equal(r.total, 30);
 });
 
-test('las pestañas principales del panel no capturan los botones de las vistas internas de Caja', () => {
+test('el menú del panel solo maneja sus propios botones (los de otros bloques no lo activan)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'admin.html'), 'utf8');
-  // los botones de las vistas de Caja también están dentro de un contenedor .tabs: el cambio de pestaña principal
-  // tiene que limitarse a los botones que tienen data-tab, o al tocar una vista se ocultaría toda la pestaña
-  assert.ok(!/querySelectorAll\('\.tabs button'\)/.test(html), "usar querySelectorAll('.tabs button[data-tab]')");
-  assert.match(html, /querySelectorAll\('\.tabs button\[data-tab\]'\)/);
+  // el menú por secciones se limita a los botones de #menu; ya no hay pestañas internas de Caja
+  assert.ok(!/querySelectorAll\('\.tabs button'\)/.test(html), "usar querySelectorAll('#menu button')");
+  assert.match(html, /querySelectorAll\('#menu button'\)/);
+  assert.ok(!/id="cajaVistas"/.test(html));
 });
 
 // ---- T13 · fechas, etiquetas y atajos de rango del resumen ----

@@ -529,5 +529,11 @@ window.Caja = (function () {
     document.querySelectorAll('#r_atajos button').forEach(b => b.addEventListener('click', () => aplicarAtajo(b.dataset.preset)));
   }
 
-  return { iniciar, mostrar };
+  /** Abre una vista de la caja (cierre, gastos o resumen) cargando antes los datos base. */
+  async function abrir(vista) {
+    await mostrar();
+    cambiarVista(vista);
+  }
+
+  return { iniciar, mostrar, abrir };
 })();
