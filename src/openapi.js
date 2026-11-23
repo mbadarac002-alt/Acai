@@ -104,6 +104,7 @@ module.exports = {
       post: {
         tags: ['Caja · cierres'], summary: 'Cargar un cierre de caja',
         description: 'Un cierre por punto de venta y fecha. Para un día **trabajado** el servidor calcula los ingresos con el precio del bowl vigente ese día, el efectivo esperado (`fondo + efectivo − gastos`) y la diferencia con lo contado; si la diferencia no es cero hay que explicarla en `nota_diferencia`. Un día **no trabajado** exige `motivo`; **fin de temporada** lo admite opcional.\n\n**409** si ya hay un cierre de ese punto y fecha, o si no hay precio del bowl para esa fecha.',
+        parameters: [consulta('simular', 'Con `1` solo se valida y se calcula: responde 200 con lo que se guardaría y no guarda nada', { type: 'string', enum: ['1'] })],
         requestBody: cuerpo('CierreEntrada', 'Datos del cierre', ejCierre),
         responses: { 201: ok('Cierre creado, con los campos calculados', ref('Cierre')), ...conErrores(400, 404, 409), ...comunes },
       },
@@ -135,6 +136,7 @@ module.exports = {
       post: {
         tags: ['Caja · gastos'], summary: 'Cargar un gasto general',
         description: 'El gasto cuenta entero en el día de su fecha. La fecha no puede ser futura y el monto debe ser mayor a 0.',
+        parameters: [consulta('simular', 'Con `1` solo se valida y se calcula: responde 200 con lo que se guardaría y no guarda nada', { type: 'string', enum: ['1'] })],
         requestBody: cuerpo('GastoEntrada', 'Datos del gasto', ejGasto),
         responses: { 201: ok('Gasto creado', ref('Gasto')), ...conErrores(400), ...comunes },
       },
@@ -192,6 +194,7 @@ module.exports = {
       post: {
         tags: ['Delivery'], summary: 'Cargar un pedido de delivery',
         description: 'El servidor calcula el **subtotal** (cantidades × precios de los potes, que se guardan en el pedido) y el **total** (subtotal menos el descuento o más el cargo). Un `total` que se mande se ignora. El total puede ser 0 (regalo), pero un descuento no puede superar el subtotal.\n\nCrea el cliente si el DNI es nuevo, o actualiza sus datos de contacto. **409** si falta el precio de algún tipo de pote que se pide.',
+        parameters: [consulta('simular', 'Con `1` solo se valida y se calcula: responde 200 con lo que se guardaría y no guarda nada', { type: 'string', enum: ['1'] })],
         requestBody: cuerpo('PedidoDeliveryEntrada', 'Datos del pedido', ejPedido),
         responses: { 201: ok('Pedido creado, con subtotal y total', ref('PedidoDelivery')), ...conErrores(400, 409), ...comunes },
       },

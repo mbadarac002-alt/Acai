@@ -3,6 +3,7 @@
 const express = require('express');
 const { db, getConfig } = require('./db');
 const { ahoraLocal } = require('./reglas');
+const { simula } = require('./simular');
 const { aCentavos, aPesos, fechaValida } = require('./caja-reglas');
 const { validarDatosPedido, calcularPedido, errorDescuento, errorPreciosFaltantes, repartirCobro } = require('./delivery-reglas');
 
@@ -90,6 +91,15 @@ router.post('/pedidos', (req, res) => {
 
   const { dni, nombre, direccion, telefono } = datos.contacto;
   const ahora = ahoraTexto();
+  if (simula(req)) {
+    const cliente = db.prepare('SELECT id FROM clientes_delivery WHERE dni = ?').get(dni);
+    return res.json({ simulado: true, cliente_nuevo: !cliente, ...pedidoParaApi({
+      id: null, cliente_id: cliente ? cliente.id : null, dni, nombre, direccion, telefono, potes_medio: datos.potesMedio, potes_kilo: datos.potesKilo,
+      precio_medio: precioMedio, precio_kilo: precioKilo, subtotal, ajuste_tipo: datos.ajuste.tipo, ajuste_monto: datos.ajuste.monto,
+      ajuste_motivo: datos.ajuste.motivo, total, fecha_entrega: datos.fechaEntrega, estado: 'recibido', pago_efectivo: 0, pago_transferencia: 0,
+      fecha_cobro: null, cobro_corregido_en: null, observaciones: datos.observaciones, creado_en: null, actualizado_en: null,
+      eliminado_en: null, motivo_eliminacion: null }) });
+  }
   let id;
   // Cliente y pedido se guardan juntos: si algo falla no queda un cliente suelto.
   db.exec('BEGIN IMMEDIATE');

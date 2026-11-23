@@ -2,6 +2,7 @@
 const express = require('express');
 const { db } = require('./db');
 const { ahoraLocal } = require('./reglas');
+const { simula } = require('./simular');
 const { aCentavos, aPesos, precioVigente, calcularCierre, calcularResultado, fechaValida, validarFecha, validarRango, periodosDelRango, diasSinCierre, AGRUPACIONES } = require('./caja-reglas');
 
 // ---------- Precios del bowl (RN-C2) ----------
@@ -205,7 +206,7 @@ router.post('/cierres', (req, res) => {
   const { errores, datos } = validarDatosCierre(req.body, ahoraLocal().fecha);
   if (errores.length) return res.status(400).json({ errores });
 
-  const pv = db.prepare('SELECT id FROM puntos_venta WHERE id = ? AND activo = 1').get(datos.punto_venta_id);
+  const pv = db.prepare('SELECT id, nombre FROM puntos_venta WHERE id = ? AND activo = 1').get(datos.punto_venta_id);
   if (!pv) return res.status(404).json({ errores: ['No se encontró el punto de venta, o está inactivo.'] });
   const existente = db.prepare('SELECT id FROM cierres_caja WHERE punto_venta_id = ? AND fecha = ? AND eliminado_en IS NULL').get(datos.punto_venta_id, datos.fecha);
   if (existente) return res.status(409).json({ errores: [MSG_DUPLICADO] });
@@ -217,6 +218,10 @@ router.post('/cierres', (req, res) => {
   if (armado.errores.length) return res.status(400).json({ errores: armado.errores });
 
   const f = armado.fila, ahora = ahoraTexto();
+  if (simula(req)) {
+    return res.json({ simulado: true, ...cierreParaApi({ ...f, id: null, punto_venta_id: pv.id, punto_venta: pv.nombre, fecha: datos.fecha,
+      creado_en: null, actualizado_en: null, corregido_en: null, eliminado_en: null, motivo_eliminacion: null }) });
+  }
   let id;
   try {
     id = Number(db.prepare(`
@@ -353,6 +358,12 @@ router.post('/gastos', (req, res) => {
   const { errores, datos } = validarDatosGasto(req.body, ahoraLocal().fecha);
   if (errores.length) return res.status(400).json({ errores });
   const ahora = ahoraTexto();
+  if (simula(req)) {
+    const cat = db.prepare('SELECT nombre, tipo FROM categorias_gasto WHERE id = ?').get(datos.categoria_id);
+    return res.json({ simulado: true, ...gastoParaApi({ id: null, fecha: datos.fecha, monto: datos.monto, categoria_id: datos.categoria_id,
+      categoria: cat.nombre, tipo: cat.tipo, nota: datos.nota, creado_en: null, actualizado_en: null, corregido_en: null,
+      eliminado_en: null, motivo_eliminacion: null }) });
+  }
   const id = Number(db.prepare(`
     INSERT INTO gastos_generales (fecha, monto, categoria_id, nota, creado_en, actualizado_en) VALUES (?, ?, ?, ?, ?, ?)
   `).run(datos.fecha, datos.monto, datos.categoria_id, datos.nota, ahora, ahora).lastInsertRowid);
