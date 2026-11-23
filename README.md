@@ -142,6 +142,8 @@ El archivo con la descripción de las funciones es `src/openapi.js` (también di
 | `RESEND_API_KEY` | Envío de mails con [Resend](https://resend.com) (recomendado en Railway) | — |
 | `MAIL_FROM` | Remitente de los mails | `Pedidos Acai <onboarding@resend.dev>` |
 | `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram para los avisos (se crea con `@BotFather`) | — |
+| `ANTHROPIC_API_KEY` | Clave de la API de Claude para los asistentes de IA (en desarrollo). Sin ella los asistentes quedan desactivados | — |
+| `IA_MODELO`, `IA_TIMEOUT_MS` | Modelo de IA y tiempo máximo de espera en milisegundos | `claude-haiku-5-5`, `30000` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE` | Servidor de correo SMTP (alternativa a Resend) | — |
 | `TZ_NEGOCIO` | Zona horaria para fechas y hora de corte | `America/Argentina/Buenos_Aires` |
 | `DB_PATH` | Archivo SQLite | `data/acai.db`, o `acai.db` dentro del volumen de Railway si hay uno |
