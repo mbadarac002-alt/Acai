@@ -181,8 +181,9 @@ const MSG_SIN_PRECIO = 'No hay un precio del bowl configurado para esa fecha. Co
 // ---------- Rutas (se montan bajo /api/admin/caja, ya protegidas por el acceso del panel) ----------
 const router = express.Router();
 
-router.get('/cierres', (req, res) => {
-  const q = k => String(req.query[k] ?? '').trim();
+/** Lista de cierres con filtros. Devuelve { status, cuerpo }; la usan la ruta y el asistente. */
+function listarCierres(query) {
+  const q = k => String(query[k] ?? '').trim();
   const desde = q('desde'), hasta = q('hasta'), pv = q('punto_venta_id'), eliminados = q('eliminados');
   const errores = [];
   if (desde && !fechaValida(desde)) errores.push('La fecha "desde" es inválida: usá el formato AAAA-MM-DD.');
@@ -190,7 +191,7 @@ router.get('/cierres', (req, res) => {
   if (!errores.length && desde && hasta && desde > hasta) errores.push('La fecha "desde" no puede ser posterior a "hasta".');
   if (pv && !/^\d+$/.test(pv)) errores.push('Punto de venta inválido.');
   if (eliminados && !['solo', 'todos'].includes(eliminados)) errores.push('Filtro de eliminados inválido.');
-  if (errores.length) return res.status(400).json({ errores });
+  if (errores.length) return { status: 400, cuerpo: { errores } };
 
   const where = [], params = [];
   if (desde) { where.push('c.fecha >= ?'); params.push(desde); }
@@ -199,7 +200,12 @@ router.get('/cierres', (req, res) => {
   if (eliminados === '') where.push('c.eliminado_en IS NULL');
   else if (eliminados === 'solo') where.push('c.eliminado_en IS NOT NULL');
   const filas = db.prepare(`${SELECT_CIERRE} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY c.fecha DESC, c.punto_venta_id, c.id DESC`).all(...params);
-  res.json(filas.map(f => cierreParaApi({ ...f })));
+  return { status: 200, cuerpo: filas.map(f => cierreParaApi({ ...f })) };
+}
+
+router.get('/cierres', (req, res) => {
+  const r = listarCierres(req.query);
+  res.status(r.status).json(r.cuerpo);
 });
 
 /** Alta de un cierre. Devuelve { status, cuerpo }; con simular=true valida y calcula sin guardar. La usan la ruta y la confirmación del asistente. */
@@ -339,8 +345,9 @@ router.get('/categorias', (req, res) => {
   res.json(db.prepare('SELECT id, nombre, tipo FROM categorias_gasto ORDER BY id').all().map(c => ({ ...c })));
 });
 
-router.get('/gastos', (req, res) => {
-  const q = k => String(req.query[k] ?? '').trim();
+/** Lista de gastos con filtros. Devuelve { status, cuerpo }. */
+function listarGastos(query) {
+  const q = k => String(query[k] ?? '').trim();
   const desde = q('desde'), hasta = q('hasta'), cat = q('categoria_id'), eliminados = q('eliminados');
   const errores = [];
   if (desde && !fechaValida(desde)) errores.push('La fecha "desde" es inválida: usá el formato AAAA-MM-DD.');
@@ -348,7 +355,7 @@ router.get('/gastos', (req, res) => {
   if (!errores.length && desde && hasta && desde > hasta) errores.push('La fecha "desde" no puede ser posterior a "hasta".');
   if (cat && !/^\d+$/.test(cat)) errores.push('Categoría inválida.');
   if (eliminados && !['solo', 'todos'].includes(eliminados)) errores.push('Filtro de eliminados inválido.');
-  if (errores.length) return res.status(400).json({ errores });
+  if (errores.length) return { status: 400, cuerpo: { errores } };
 
   const where = [], params = [];
   if (desde) { where.push('g.fecha >= ?'); params.push(desde); }
@@ -357,7 +364,12 @@ router.get('/gastos', (req, res) => {
   if (eliminados === '') where.push('g.eliminado_en IS NULL');
   else if (eliminados === 'solo') where.push('g.eliminado_en IS NOT NULL');
   const filas = db.prepare(`${SELECT_GASTO} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY g.fecha DESC, g.id DESC`).all(...params);
-  res.json(filas.map(f => gastoParaApi({ ...f })));
+  return { status: 200, cuerpo: filas.map(f => gastoParaApi({ ...f })) };
+}
+
+router.get('/gastos', (req, res) => {
+  const r = listarGastos(req.query);
+  res.status(r.status).json(r.cuerpo);
 });
 
 /** Alta de un gasto general. Devuelve { status, cuerpo }; con simular=true no guarda. */
@@ -519,17 +531,23 @@ function avisosDelRango(desde, hasta) {
   return { avisos, no_trabajados };
 }
 
-router.get('/resumen', (req, res) => {
-  const q = k => String(req.query[k] ?? '').trim();
+/** Resumen de caja de un rango. Devuelve { status, cuerpo }. */
+function resumenCaja(query) {
+  const q = k => String(query[k] ?? '').trim();
   const desde = q('desde'), hasta = q('hasta'), agrupar = q('agrupar') || 'total';
   const errores = [];
   const errRango = validarRango(desde, hasta);
   if (errRango) errores.push(errRango);
   if (!AGRUPACIONES.includes(agrupar)) errores.push(`La agrupación debe ser: ${AGRUPACIONES.join(', ')}.`);
-  if (errores.length) return res.status(400).json({ errores });
+  if (errores.length) return { status: 400, cuerpo: { errores } };
   // Un período por cada día, semana o mes del rango (los que no tuvieron movimientos salen en cero).
   const periodos = periodosDelRango(desde, hasta, agrupar).map(resumenDePeriodo);
-  res.json({ desde, hasta, agrupar, periodos, ...avisosDelRango(desde, hasta) });
+  return { status: 200, cuerpo: { desde, hasta, agrupar, periodos, ...avisosDelRango(desde, hasta) } };
+}
+
+router.get('/resumen', (req, res) => {
+  const r = resumenCaja(req.query);
+  res.status(r.status).json(r.cuerpo);
 });
 
 function listarPuntosVenta(req, res) {
@@ -545,4 +563,4 @@ router.get('/precios', (req, res) => {
   })));
 });
 
-module.exports = { router, procesarCierre, procesarGasto, listarPuntosVenta, preciosBowlParaConfig, validarPreciosBowl, guardarPrecioBowl };
+module.exports = { router, procesarCierre, procesarGasto, listarCierres, listarGastos, resumenCaja, listarPuntosVenta, preciosBowlParaConfig, validarPreciosBowl, guardarPrecioBowl };

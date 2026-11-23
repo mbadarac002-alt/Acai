@@ -49,8 +49,9 @@ router.get('/clientes/:dni', (req, res) => {
   res.json({ ...c });
 });
 
-router.get('/pedidos', (req, res) => {
-  const q = k => String(req.query[k] ?? '').trim();
+/** Lista de pedidos de delivery con filtros. Devuelve { status, cuerpo }. */
+function listarPedidosDelivery(query) {
+  const q = k => String(query[k] ?? '').trim();
   const dni = q('dni').replace(/\D/g, ''), nombre = q('nombre'), estado = q('estado'), eliminados = q('eliminados');
   const desde = q('desde'), hasta = q('hasta');
   const errores = [];
@@ -59,7 +60,7 @@ router.get('/pedidos', (req, res) => {
   if (desde && !fechaValida(desde)) errores.push('La fecha "desde" es inválida: usá el formato AAAA-MM-DD.');
   if (hasta && !fechaValida(hasta)) errores.push('La fecha "hasta" es inválida: usá el formato AAAA-MM-DD.');
   if (!errores.length && desde && hasta && desde > hasta) errores.push('La fecha "desde" no puede ser posterior a "hasta".');
-  if (errores.length) return res.status(400).json({ errores });
+  if (errores.length) return { status: 400, cuerpo: { errores } };
 
   const where = [], params = [];
   if (dni) { where.push('c.dni LIKE ?'); params.push(`%${dni}%`); }
@@ -71,7 +72,12 @@ router.get('/pedidos', (req, res) => {
   let filas = db.prepare(`${SELECT_PEDIDO} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY p.fecha_entrega DESC, p.id DESC`).all(...params);
   // El nombre se compara sin mayúsculas ni acentos (SQLite no los normaliza), por eso se filtra acá.
   if (nombre) { const buscado = normalizarTexto(nombre); filas = filas.filter(f => normalizarTexto(f.nombre).includes(buscado)); }
-  res.json(filas.map(f => pedidoParaApi({ ...f })));
+  return { status: 200, cuerpo: filas.map(f => pedidoParaApi({ ...f })) };
+}
+
+router.get('/pedidos', (req, res) => {
+  const r = listarPedidosDelivery(req.query);
+  res.status(r.status).json(r.cuerpo);
 });
 
 /** Alta de un pedido de delivery. Devuelve { status, cuerpo }; con simular=true no guarda (ni el cliente). */
@@ -249,4 +255,4 @@ router.patch('/pedidos/:id/cobro', (req, res) => {
   res.json(pedidoPorId(actual.id));
 });
 
-module.exports = { router, procesarPedido };
+module.exports = { router, procesarPedido, listarPedidosDelivery };
