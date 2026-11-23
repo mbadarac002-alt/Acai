@@ -71,7 +71,7 @@ Riesgos principales: inyección de instrucciones por textos de clientes, confirm
 
 ## 8. Preguntas abiertas
 
-1. ¿Qué cargas exactas por Telegram y por el chat? (¿se suman cambio de estado y cobro?)
+1. ~~¿Qué cargas exactas por Telegram y por el chat?~~ **Confirmado (2026-11-23):** solo cargas nuevas: cierre diario, gasto y pedido de delivery. Cambiar estado y cobrar quedan para después.
 2. ¿Los vendedores llenan una hoja en papel o mandan mensajes? (si es hoja, planilla estándar)
 3. ¿Quién manda la foto: la propietaria o el vendedor directo al bot? Si son los vendedores, ¿cómo se los identifica y qué pueden hacer?
 4. ¿Conforme con que se envíen datos del negocio a la API de Claude? ¿Qué datos personales limitar?
