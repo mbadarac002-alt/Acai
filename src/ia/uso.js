@@ -3,7 +3,7 @@
 // Cada mensaje al modelo queda registrado en la tabla ia_uso (canal, tokens y momento).
 const { ahoraLocal } = require('../reglas');
 
-const TOPE_TOKENS_MES = 2000000;   // entrada + salida; se ajusta con IA_TOPE_TOKENS_MES al ver el costo real
+const TOPE_TOKENS_MES = 500000;    // entrada + salida; se ajusta con IA_TOPE_TOKENS_MES al ver el costo real
 const MAX_MENSAJES_HORA = 60;      // se ajusta con IA_MAX_MENSAJES_HORA
 const AVISO_PCT = 80;
 const HORA_MS = 60 * 60 * 1000;
