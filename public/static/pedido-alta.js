@@ -45,7 +45,7 @@ window.PedidoAlta = (() => {
       const r = await fetch('/api/pedidos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(datos) });
       const res = await r.json();
       if (!r.ok) throw res.errores || ['Error inesperado.'];
-      el('paForm').reset(); el('pa_cantidad').value = 1; el('paConocido').hidden = true;
+      cerrar();
       confirmacion(res);
       cargarClientes();
       d.alCrear();
@@ -54,11 +54,24 @@ window.PedidoAlta = (() => {
     } finally { boton.disabled = false; }
   }
 
+  /** El formulario está plegado: se abre con el botón "Cargar pedido" y se cierra al guardar o cancelar. */
+  function abrir() {
+    el('paMsg').innerHTML = '';
+    el('paForm').hidden = false; el('paAbrir').hidden = true;
+    el('pa_dni').focus();
+  }
+  function cerrar() {
+    el('paForm').reset(); el('pa_cantidad').value = 1; el('paConocido').hidden = true;
+    el('paForm').hidden = true; el('paAbrir').hidden = false;
+  }
+
   function mostrar() { cargarClientes(); }
 
   function iniciar(dependencias) {
     d = dependencias;
     el('paForm').addEventListener('submit', guardar);
+    el('paAbrir').addEventListener('click', abrir);
+    el('paCancelar').addEventListener('click', () => { cerrar(); el('paMsg').innerHTML = ''; });
     el('pa_dni').addEventListener('input', autocompletar);
   }
 

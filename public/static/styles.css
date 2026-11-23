@@ -147,3 +147,5 @@ table.tarjetas tr.sin-mov td { color: var(--muted); }
 .inicio-grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
 .inicio-grilla .card { margin-bottom: 0; }
 .inicio-grilla .stats { grid-template-columns: repeat(2, 1fr); margin-bottom: 12px; }
+.encabezado-accion { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.encabezado-accion h2 { margin: 0; }

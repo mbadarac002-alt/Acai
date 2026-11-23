@@ -58,9 +58,13 @@
     </div>
 
     <section class="card" id="tab-pedido-alta" hidden>
-      <h2>Cargar pedido</h2>
-      <p class="hint">Para los pedidos que te hacen por otro medio. Tiene las mismas reglas que el formulario de los clientes: precio, descuento por baldes del mes y fecha de entrega. Avisa igual que un pedido de cliente.</p>
-      <form id="paForm" novalidate>
+      <div class="encabezado-accion">
+        <h2>Pedidos nuevos</h2>
+        <button type="button" id="paAbrir">Cargar pedido</button>
+      </div>
+      <div id="paMsg"></div>
+      <form id="paForm" novalidate hidden>
+        <p class="hint">Para los pedidos que te hacen por otro medio. Tiene las mismas reglas que el formulario de los clientes: precio, descuento por baldes del mes y fecha de entrega. Avisa igual que un pedido de cliente.</p>
         <div class="grid">
           <div class="field"><label for="pa_dni">DNI <span class="hint">(solo números)</span></label><input id="pa_dni" inputmode="numeric" required></div>
           <div class="field"><label for="pa_nombre">Nombre y apellido</label><input id="pa_nombre" required></div>
@@ -70,8 +74,8 @@
         </div>
         <p class="nota" id="paConocido" hidden></p>
         <div class="field"><label for="pa_comentarios">Comentarios <span class="hint">(opcional, hasta 300 caracteres)</span></label><textarea id="pa_comentarios" maxlength="300" rows="2"></textarea></div>
-        <button type="submit" id="paGuardar">Cargar pedido</button>
-        <div id="paMsg"></div>
+        <button type="submit" id="paGuardar">Guardar pedido</button>
+        <button type="button" class="secundario" id="paCancelar">Cancelar</button>
       </form>
     </section>
 
