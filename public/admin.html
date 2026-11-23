@@ -79,11 +79,16 @@
       </form>
     </section>
 
-    <section class="card" id="tab-pedidos" hidden>
-      <h2>Pedidos</h2>
+    <div id="tab-pedidos" hidden>
+    <section class="card">
+      <h2>Resumen de pedidos</h2>
       <div id="res-pedidos"></div>
       <h3 class="subtitulo">Estado de los pedidos</h3>
       <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="card">
+      <h2>Buscar pedidos</h2>
       <form id="filtros" novalidate>
         <div class="grid">
           <div class="field"><label for="f_dni">DNI</label><input id="f_dni" name="dni" inputmode="numeric" placeholder="Parte del DNI"></div>
@@ -124,6 +129,7 @@
       </table></div>
       <p class="vacio" id="pedidosVacio" hidden>No hay pedidos.</p>
     </section>
+    </div>
 
     <section class="card" id="tab-clientes" hidden>
       <h2>Clientes</h2>
