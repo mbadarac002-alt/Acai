@@ -1,6 +1,6 @@
 # Spec · Asistente de la propietaria
 
-> **Estado: BORRADOR v1.** Lo marcado como **(propuesto)** es una propuesta mía, todavía no confirmada. Las preguntas abiertas están en 8. Nada de esto está implementado. Metodología: Specification Driven Development (spec → plan en [plan-agentes.md](plan-agentes.md) → código con el test primero).
+> **Estado: v2, decisiones principales confirmadas (2026-11-23).** Quedan abiertos solo los puntos de la sección 8 que no bloquean el comienzo. Nada de esto está implementado. Metodología: Specification Driven Development (spec → plan en [plan-agentes.md](plan-agentes.md) → código con el test primero).
 
 ## 1. Objetivo y alcance
 
@@ -21,7 +21,7 @@ Un asistente para **la propietaria** que (a) **consulta** los datos del negocio 
 
 **Consulta (solo lectura):** resumen de ventas, utilidad y resultado de un período y por unidad; cierres y diferencias de caja; gastos; pedidos mayoristas y de delivery (estado, cobrados, pendientes); precios y configuración (sin claves).
 
-**Cargas con confirmación (propuesto):**
+**Cargas con confirmación (confirmado):**
 
 | Acción | Endpoint existente |
 |---|---|
@@ -40,7 +40,7 @@ Un asistente para **la propietaria** que (a) **consulta** los datos del negocio 
 - **RA-5 Identidad:** por Telegram solo responde al `telegram_chat_id` configurado como propietario; los demás reciben un rechazo. En el panel rige el login actual.
 - **RA-6 Registro de actividad:** tabla con fecha, canal, acción, resultado y referencia al dato creado, visible en el panel. Los datos creados por el agente quedan marcados como tales.
 - **RA-7 Límites:** tope de mensajes y de gasto mensual; tamaño máximo de fotos; sin acciones en lote.
-- **RA-8 Privacidad:** a la IA solo se envía lo necesario para la consulta; los datos personales de clientes se limitan o enmascaran. (propuesto)
+- **RA-8 Privacidad:** a la IA solo se envía lo necesario para la consulta. **No se envían teléfonos ni direcciones de clientes.** (confirmado)
 - **RA-9 Modelo:** configurable; Haiku 5.5 por defecto, Sonnet 5.5 si falla leyendo fotos o cargas.
 
 ## 5. Interfaz
@@ -69,15 +69,21 @@ Un asistente para **la propietaria** que (a) **consulta** los datos del negocio 
 
 Riesgos principales: inyección de instrucciones por textos de clientes, confirmaciones falsas, mala lectura de fotos y exposición de datos a un servicio externo. Las medidas son P1 a P6 y RA-1 a RA-8. La clave `ANTHROPIC_API_KEY` y el token de Telegram van solo en variables de entorno.
 
-## 8. Preguntas abiertas
+## 8. Decisiones y preguntas abiertas
 
-1. ~~¿Qué cargas exactas por Telegram y por el chat?~~ **Confirmado (2026-11-23):** solo cargas nuevas: cierre diario, gasto y pedido de delivery. Cambiar estado y cobrar quedan para después.
-2. ¿Los vendedores llenan una hoja en papel o mandan mensajes? (si es hoja, planilla estándar)
-3. ¿Quién manda la foto: la propietaria o el vendedor directo al bot? Si son los vendedores, ¿cómo se los identifica y qué pueden hacer?
-4. ¿Conforme con que se envíen datos del negocio a la API de Claude? ¿Qué datos personales limitar?
-5. ¿Tope mensual de gasto?
-6. ¿Conforme con el registro de actividad visible en el panel?
-7. ¿Conforme con que eliminar y corregir queden solo en la pantalla al inicio?
+**Confirmadas (2026-11-23):**
+
+1. **Cargas del MVP:** solo cargas nuevas (cierre diario, gasto y pedido de delivery). Cambiar estado y cobrar quedan para después.
+2. **Foto del cierre:** la manda solo la propietaria. Que la manden los vendedores se evalúa aparte.
+3. **Datos a la API de Claude:** conforme; sin teléfonos ni direcciones de clientes.
+4. **Tope mensual de gasto de la IA:** sí, bajo y configurable por variable de entorno, con aviso al acercarse.
+5. **Eliminar y corregir:** solo desde la pantalla; el asistente consulta y carga cosas nuevas.
+6. **Registro de actividad** visible en el panel: conforme.
+
+**Abiertas (no bloquean el comienzo):**
+
+- ¿Los vendedores llenan una hoja en papel o mandan mensajes? Si es hoja, habría que definir una planilla estándar para que la foto se lea bien (se resuelve antes de la tarea de foto).
+- Valor del tope mensual (se fija al probar el costo real).
 
 ## 9. Pruebas
 
