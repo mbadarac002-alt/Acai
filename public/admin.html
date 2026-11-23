@@ -42,17 +42,53 @@
     </form>
   </dialog>
   <main class="wrap">
-    <div class="stats" id="stats"></div>
-    <div class="tabs">
-      <button data-tab="pedidos" class="activo">Pedidos</button>
-      <button data-tab="clientes">Clientes</button>
-      <button data-tab="delivery">Delivery</button>
-      <button data-tab="caja">Caja</button>
-      <button data-tab="config">Configuración</button>
+    <nav class="tabs" id="menu" aria-label="Secciones del panel">
+      <button type="button" data-seccion="inicio" class="activo">Inicio</button>
+      <button type="button" data-seccion="pedidos">Gestión pedidos</button>
+      <button type="button" data-seccion="delivery">Gestión delivery</button>
+      <button type="button" data-seccion="carros">Gestión carros</button>
+      <button type="button" data-seccion="gastos">Gastos generales</button>
+      <button type="button" data-seccion="resumen">Resumen general</button>
+      <button type="button" data-seccion="config">Configuración</button>
+    </nav>
+
+    <div id="tab-inicio">
+      <h2 class="titulo-seccion">Inicio</h2>
+      <div id="res-inicio"></div>
     </div>
 
-    <section class="card" id="tab-pedidos">
-      <h2>Pedidos</h2>
+    <section class="card" id="tab-pedido-alta" hidden>
+      <div class="encabezado-accion">
+        <h2>Pedidos nuevos</h2>
+        <button type="button" id="paAbrir">Cargar pedido</button>
+      </div>
+      <div id="paMsg"></div>
+      <form id="paForm" novalidate hidden>
+        <p class="hint">Para los pedidos que te hacen por otro medio. Tiene las mismas reglas que el formulario de los clientes: precio, descuento por baldes del mes y fecha de entrega. Avisa igual que un pedido de cliente.</p>
+        <div class="grid">
+          <div class="field"><label for="pa_dni">DNI <span class="hint">(solo números)</span></label><input id="pa_dni" inputmode="numeric" required></div>
+          <div class="field"><label for="pa_nombre">Nombre y apellido</label><input id="pa_nombre" required></div>
+          <div class="field"><label for="pa_telefono">Teléfono</label><input id="pa_telefono" type="tel" required></div>
+          <div class="field"><label for="pa_direccion">Dirección de entrega</label><input id="pa_direccion" required></div>
+          <div class="field"><label for="pa_cantidad">Cantidad de baldes</label><input id="pa_cantidad" type="number" min="1" max="50" step="1" value="1" required></div>
+        </div>
+        <p class="nota" id="paConocido" hidden></p>
+        <div class="field"><label for="pa_comentarios">Comentarios <span class="hint">(opcional, hasta 300 caracteres)</span></label><textarea id="pa_comentarios" maxlength="300" rows="2"></textarea></div>
+        <button type="submit" id="paGuardar">Guardar pedido</button>
+        <button type="button" class="secundario" id="paCancelar">Cancelar</button>
+      </form>
+    </section>
+
+    <div id="tab-pedidos" hidden>
+    <section class="card">
+      <h2>Resumen de pedidos</h2>
+      <div id="res-pedidos"></div>
+      <h3 class="subtitulo">Estado de los pedidos</h3>
+      <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="card">
+      <h2>Buscar pedidos</h2>
       <form id="filtros" novalidate>
         <div class="grid">
           <div class="field"><label for="f_dni">DNI</label><input id="f_dni" name="dni" inputmode="numeric" placeholder="Parte del DNI"></div>
@@ -93,6 +129,7 @@
       </table></div>
       <p class="vacio" id="pedidosVacio" hidden>No hay pedidos.</p>
     </section>
+    </div>
 
     <section class="card" id="tab-clientes" hidden>
       <h2>Clientes</h2>
@@ -104,6 +141,10 @@
     </section>
 
     <div id="tab-delivery" hidden>
+      <section class="card">
+        <h2>Resumen de delivery</h2>
+        <div id="res-delivery"></div>
+      </section>
       <section class="card">
         <h2 id="dlTitulo">Cargar pedido de delivery</h2>
         <div class="aviso" id="dlSinPrecios" hidden></div>
@@ -181,13 +222,11 @@
     </div>
 
     <div id="tab-caja" hidden>
-      <div class="tabs" id="cajaVistas">
-        <button type="button" data-vista="cierre" class="activo">Cierre diario</button>
-        <button type="button" data-vista="gastos">Gastos generales</button>
-        <button type="button" data-vista="resumen">Resumen</button>
-      </div>
-
       <div id="vista-cierre">
+        <section class="card">
+          <h2>Resumen de carros</h2>
+          <div id="res-carros"></div>
+        </section>
         <section class="card">
           <h2 id="cierreTitulo">Cargar cierre del día</h2>
           <div class="aviso" id="cierreSinPrecios" hidden></div>
@@ -437,8 +476,12 @@
   </main>
 
 <script src="/static/panel-comun.js"></script>
+<script src="/static/menu.js"></script>
+<script src="/static/inicio-calculo.js"></script>
 <script src="/static/caja-calculo.js"></script>
 <script src="/static/caja.js"></script>
+<script src="/static/inicio.js"></script>
+<script src="/static/pedido-alta.js"></script>
 <script src="/static/delivery-calculo.js"></script>
 <script src="/static/delivery.js"></script>
 <script>
@@ -453,13 +496,21 @@ const api = (url, opts = {}) => fetch('/api/admin' + url, {
 
 function td(text, cls) { const c = document.createElement('td'); c.textContent = text; if (cls) c.className = cls; return c; }
 
-document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.tabs button[data-tab]').forEach(x => x.classList.toggle('activo', x === b));
-  ['pedidos', 'clientes', 'delivery', 'caja', 'config'].forEach(t => $('#tab-' + t).hidden = t !== b.dataset.tab);
-  if (b.dataset.tab === 'clientes') cargarClientes();
-  if (b.dataset.tab === 'delivery') Delivery.mostrar();
-  if (b.dataset.tab === 'caja') Caja.mostrar();
-}));
+// Menú por secciones: cada sección muestra sus bloques (ver menu.js) y la activa queda en la dirección (/admin#delivery).
+function irASeccion(id, { actualizarDireccion = true } = {}) {
+  const seccion = Menu.SECCIONES.find(s => s.id === id) || Menu.SECCIONES[0];
+  const visibles = new Set(seccion.bloques);
+  document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.seccion === seccion.id));
+  new Set(Menu.SECCIONES.flatMap(s => s.bloques)).forEach(b => { $('#' + b).hidden = !visibles.has(b); });
+  if (actualizarDireccion && location.hash !== '#' + seccion.id) history.pushState(null, '', '#' + seccion.id);
+  if (['inicio', 'pedidos', 'delivery', 'carros'].includes(seccion.id)) Inicio.refrescar();
+  if (seccion.id === 'pedidos') { PedidoAlta.mostrar(); cargarStats(); cargarPedidos(); cargarClientes(); }
+  if (seccion.id === 'delivery') Delivery.mostrar();
+  if (seccion.vistaCaja) Caja.abrir(seccion.vistaCaja);
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#menu button').forEach(b => b.addEventListener('click', () => irASeccion(b.dataset.seccion)));
+window.addEventListener('popstate', () => irASeccion(Menu.seccionDeHash(location.hash), { actualizarDireccion: false }));
 
 async function cargarStats() {
   const todos = await api('/pedidos');
@@ -628,10 +679,15 @@ let debounce;
 $('#filtros').addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(cargarPedidos, 250); });
 $('#filtros').addEventListener('submit', e => e.preventDefault());
 $('#limpiarFiltros').addEventListener('click', () => { $('#filtros').reset(); cargarPedidos(); });
-cargarStats(); cargarPedidos(); cargarConfig();
-const panel = { api, $, pesos, ddmm, irAConfiguracion: () => document.querySelector('.tabs button[data-tab="config"]').click() };
+cargarConfig();
+const panel = { api, $, pesos, ddmm, irAConfiguracion: () => irASeccion('config') };
+Inicio.iniciar({ ...panel, ir: id => irASeccion(id) });
+Inicio.registrar('inicio', 'res-inicio'); Inicio.registrar('pedidos', 'res-pedidos');
+Inicio.registrar('delivery', 'res-delivery'); Inicio.registrar('carros', 'res-carros');
+PedidoAlta.iniciar({ ...panel, alCrear: () => { cargarStats(); cargarPedidos(); cargarClientes(); } });
 Caja.iniciar(panel);
 Delivery.iniciar(panel);
+irASeccion(Menu.seccionDeHash(location.hash), { actualizarDireccion: false });
 </script>
 </body>
 </html>
