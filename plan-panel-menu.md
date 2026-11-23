@@ -1,6 +1,6 @@
 # Plan de implementación · Menú del panel por secciones
 
-> **Estado: PROVISORIO.** Depende de que se apruebe [spec-panel-menu.md](spec-panel-menu.md) (borrador con tres preguntas abiertas). Nada de este plan está implementado.
+> **Estado: TERMINADO (2026-11-22).** Verificación en [verificacion-panel-menu.md](verificacion-panel-menu.md). Los resúmenes (P3, P5, P6) y la pantalla de Inicio (P8) se hicieron juntos, con un componente común (`inicio.js`).
 
 Metodología: igual que la caja y el delivery: **primero el test** cuando hay lógica pura, **después el código**, `npm test` y `pytest` antes de pasar a la tarea siguiente, un commit por tarea. Sin push ni merge sin que se pida. Rama: `feature/panel-menu` (ya creada desde `master`, con el delivery integrado).
 

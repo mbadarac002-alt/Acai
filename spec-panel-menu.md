@@ -1,6 +1,6 @@
 # Spec · Reorganización del panel del propietario (menú por secciones)
 
-> **Estado: BORRADOR v1, pedido por la propietaria (2026-11-22).** Lo marcado como **(propuesto)** es una propuesta mía, todavía no confirmada. Nada de esto está implementado. Metodología: Specification Driven Development (spec → plan en [plan-panel-menu.md](plan-panel-menu.md) → código con el test primero, tarea por tarea).
+> **Estado: IMPLEMENTADO (2026-11-22).** Pedido por la propietaria; los puntos que eran propuesta fueron confirmados (ver [verificacion-panel-menu.md](verificacion-panel-menu.md)). Metodología: Specification Driven Development (spec → plan en [plan-panel-menu.md](plan-panel-menu.md) → código con el test primero, tarea por tarea).
 
 ## 1. Objetivo y alcance
 
@@ -56,7 +56,7 @@ Hoy `/admin` abre en el filtro de pedidos y tiene pestañas planas (Pedidos, Cli
 - **Dado** un celular, **entonces** el menú y cada sección se usan sin scroll horizontal.
 - **Dado** una llamada a `/admin` o a la API sin credenciales, **entonces** 401, igual que hoy.
 
-## 5. Preguntas abiertas
+## 5. Preguntas abiertas (resueltas: las tres propuestas fueron confirmadas)
 
 1. ¿Qué períodos le sirven en Inicio? Propongo Hoy, Esta semana y Este mes, con Este mes por defecto.
 2. ¿El **resumen de carros** debe incluir por punto de venta (bowls, ventas, gastos, utilidad) y los avisos de días sin cierre? Propongo que sí.

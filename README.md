@@ -28,11 +28,11 @@ En la página de pedidos, la sección **Mis pedidos** permite consultar el histo
 
 ### Filtros del panel
 
-En la pestaña **Pedidos** del panel, el propietario puede filtrar (criterios combinables, se aplican al escribir) por DNI, nombre del cliente y texto del comentario (ambos sin distinguir mayúsculas ni acentos), estado, con/sin descuento, rango de fecha del pedido y rango de fecha de entrega. Se muestra un resumen de los resultados: cantidad de pedidos, baldes y total.
+En **Gestión pedidos** del panel, el propietario puede filtrar (criterios combinables, se aplican al escribir) por DNI, nombre del cliente y texto del comentario (ambos sin distinguir mayúsculas ni acentos), estado, con/sin descuento, rango de fecha del pedido y rango de fecha de entrega. Se muestra un resumen de los resultados: cantidad de pedidos, baldes y total.
 
 ### Eliminar pedidos
 
-En la pestaña **Pedidos** del panel, cada pedido tiene un botón **Eliminar** que pide confirmación. El borrado es **lógico**: el pedido queda en la base de datos marcado como eliminado, pero deja de verse para el cliente (en "Mis pedidos") y para el propietario. El propietario puede verlos eligiendo en el filtro **Pedidos eliminados** la opción "Ver solo eliminados" o "Ver activos y eliminados"; ahí aparecen atenuados, con la fecha en que se eliminaron. Un pedido eliminado no cuenta para el descuento mensual ni para los totales de clientes y del resumen, y no puede modificarse. No hay opción para restaurarlo desde el panel.
+En **Gestión pedidos** del panel, cada pedido tiene un botón **Eliminar** que pide confirmación. El borrado es **lógico**: el pedido queda en la base de datos marcado como eliminado, pero deja de verse para el cliente (en "Mis pedidos") y para el propietario. El propietario puede verlos eligiendo en el filtro **Pedidos eliminados** la opción "Ver solo eliminados" o "Ver activos y eliminados"; ahí aparecen atenuados, con la fecha en que se eliminaron. Un pedido eliminado no cuenta para el descuento mensual ni para los totales de clientes y del resumen, y no puede modificarse. No hay opción para restaurarlo desde el panel.
 
 ### Notificaciones al propietario
 
@@ -56,9 +56,25 @@ Si el propietario cambia de celular no hay que hacer nada: Telegram está atado 
 - **Estados:** Recibido → En proceso → Entregado → Cobrado (se cambian desde el panel).
 - **Cobro:** al pasar un pedido a *Cobrado*, el panel pide la forma de pago: contado, transferencia o una combinación indicando cuánto fue de cada una (deben sumar el total del pedido). El detalle queda visible bajo el estado y alimenta las ventas mayoristas del resumen de caja. Cobrado es definitivo: un pedido cobrado ya no puede cambiar de estado. Si se cargó mal la forma de pago, el botón **Corregir cobro** permite modificarla (los montos nuevos también deben sumar el total); el panel indica que fue corregido y cuándo.
 
+## Cómo está organizado el panel
+
+El panel (`/admin`) abre en **Inicio** y tiene un menú por secciones. La sección activa queda en la dirección (`/admin#delivery`), así que recargar la página no vuelve a Inicio. Las reglas están en [spec-panel-menu.md](spec-panel-menu.md); lo verificado, en [verificacion-panel-menu.md](verificacion-panel-menu.md).
+
+| Sección | Qué tiene |
+|---|---|
+| **Inicio** | Una tarjeta por unidad (Pedidos, Delivery y Carros) con botones Hoy / Esta semana / Este mes (por defecto, el mes) y acceso a cada gestión |
+| **Gestión pedidos** | Resumen del período, botón **Cargar pedido** (mismo formulario y reglas que el del cliente), filtros y listado de pedidos mayoristas, y Clientes |
+| **Gestión delivery** | Resumen de delivery y carga y listado de pedidos de delivery |
+| **Gestión carros** | Resumen de los puntos de venta y cierre diario |
+| **Gastos generales** | Carga y listado de gastos generales |
+| **Resumen general** | El resumen completo de la caja (cuenta, por unidad, por punto de venta y avisos) |
+| **Configuración** | Precios, notificaciones y descuento |
+
+Un pedido cargado desde el panel avisa al propietario igual que uno de un cliente.
+
 ## Administración de caja
 
-En el panel hay una pestaña **Caja** con tres vistas. Las reglas completas están en la sección 9 de [spec.md](spec.md); lo verificado, en [verificacion-caja.md](verificacion-caja.md).
+En el panel, la caja está repartida en **Gestión carros** (cierre diario), **Gastos generales** y **Resumen general**. Las reglas completas están en la sección 9 de [spec.md](spec.md); lo verificado, en [verificacion-caja.md](verificacion-caja.md).
 
 **Antes de empezar:** en **Configuración → Precio del bowl** se cargan los dos precios del bowl (**efectivo** y **transferencia**) y desde qué fecha rigen. Cada cambio se agrega al historial; los anteriores no se pierden.
 
@@ -92,7 +108,7 @@ El panel se adapta a celular, tablet y PC: en pantallas chicas los listados se m
 
 ## Delivery
 
-La pestaña **Delivery** del panel registra los pedidos a domicilio de potes de **½ kilo** y de **1 kilo**. Las reglas completas están en la sección 10 de [spec.md](spec.md); lo verificado, en [verificacion-delivery.md](verificacion-delivery.md).
+La sección **Gestión delivery** del panel registra los pedidos a domicilio de potes de **½ kilo** y de **1 kilo**. Las reglas completas están en la sección 10 de [spec.md](spec.md); lo verificado, en [verificacion-delivery.md](verificacion-delivery.md).
 
 - **Precios:** se cargan en Configuración (pote de ½ kilo y de 1 kilo). Cada pedido guarda los precios con que se cargó, así que cambiarlos después no altera los anteriores.
 - **Alta:** DNI, nombre, dirección, teléfono, fecha de entrega (libre), cantidad de potes (hasta 50 de cada tipo) y observaciones. Al escribir un DNI conocido se autocompletan los datos del último pedido. Los clientes de delivery van aparte de los mayoristas.
