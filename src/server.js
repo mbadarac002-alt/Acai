@@ -5,6 +5,7 @@ const { ahoraLocal, calcularFechaEntrega, calcularPrecio, mesDe, nombreDia } = r
 const caja = require('./caja');
 const { validarPreciosPotes } = require('./delivery-reglas');
 const delivery = require('./delivery');
+const asistente = require('./asistente');
 const docs = require('./docs');
 const { enviarMail } = require('./mailer');
 const { enviarTelegram, normalizarChatId, hayToken } = require('./telegram');
@@ -363,6 +364,7 @@ admin.get('/clientes', (req, res) => {
 admin.get('/puntos-venta', caja.listarPuntosVenta);
 admin.use('/caja', caja.router);
 admin.use('/delivery', delivery.router);
+admin.use('/asistente', asistente.router);
 app.use('/api/admin', admin);
 
 const PORT = Number(process.env.PORT || 3000);

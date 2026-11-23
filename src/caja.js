@@ -202,25 +202,26 @@ router.get('/cierres', (req, res) => {
   res.json(filas.map(f => cierreParaApi({ ...f })));
 });
 
-router.post('/cierres', (req, res) => {
-  const { errores, datos } = validarDatosCierre(req.body, ahoraLocal().fecha);
-  if (errores.length) return res.status(400).json({ errores });
+/** Alta de un cierre. Devuelve { status, cuerpo }; con simular=true valida y calcula sin guardar. La usan la ruta y la confirmación del asistente. */
+function procesarCierre(body, simular) {
+  const { errores, datos } = validarDatosCierre(body, ahoraLocal().fecha);
+  if (errores.length) return { status: 400, cuerpo: { errores } };
 
   const pv = db.prepare('SELECT id, nombre FROM puntos_venta WHERE id = ? AND activo = 1').get(datos.punto_venta_id);
-  if (!pv) return res.status(404).json({ errores: ['No se encontró el punto de venta, o está inactivo.'] });
+  if (!pv) return { status: 404, cuerpo: { errores: ['No se encontró el punto de venta, o está inactivo.'] } };
   const existente = db.prepare('SELECT id FROM cierres_caja WHERE punto_venta_id = ? AND fecha = ? AND eliminado_en IS NULL').get(datos.punto_venta_id, datos.fecha);
-  if (existente) return res.status(409).json({ errores: [MSG_DUPLICADO] });
+  if (existente) return { status: 409, cuerpo: { errores: [MSG_DUPLICADO] } };
 
   const precio = datos.tipo === 'trabajado' ? precioVigente(historialPreciosCentavos(), datos.fecha) : null;
-  if (datos.tipo === 'trabajado' && !precio) return res.status(409).json({ errores: [MSG_SIN_PRECIO] });
+  if (datos.tipo === 'trabajado' && !precio) return { status: 409, cuerpo: { errores: [MSG_SIN_PRECIO] } };
 
   const armado = armarFilaCierre(datos, precio);
-  if (armado.errores.length) return res.status(400).json({ errores: armado.errores });
+  if (armado.errores.length) return { status: 400, cuerpo: { errores: armado.errores } };
 
   const f = armado.fila, ahora = ahoraTexto();
-  if (simula(req)) {
-    return res.json({ simulado: true, ...cierreParaApi({ ...f, id: null, punto_venta_id: pv.id, punto_venta: pv.nombre, fecha: datos.fecha,
-      creado_en: null, actualizado_en: null, corregido_en: null, eliminado_en: null, motivo_eliminacion: null }) });
+  if (simular) {
+    return { status: 200, cuerpo: { simulado: true, ...cierreParaApi({ ...f, id: null, punto_venta_id: pv.id, punto_venta: pv.nombre, fecha: datos.fecha,
+      creado_en: null, actualizado_en: null, corregido_en: null, eliminado_en: null, motivo_eliminacion: null }) } };
   }
   let id;
   try {
@@ -233,10 +234,15 @@ router.post('/cierres', (req, res) => {
       f.precio_bowl_efectivo, f.precio_bowl_transferencia, f.ingresos_efectivo, f.ingresos_transferencia, f.gastos, f.nota_gastos,
       f.efectivo_esperado, f.efectivo_contado, f.diferencia, f.nota_diferencia, ahora, ahora).lastInsertRowid);
   } catch (e) {
-    if (/UNIQUE/.test(String(e.message))) return res.status(409).json({ errores: [MSG_DUPLICADO] }); // carga simultánea
+    if (/UNIQUE/.test(String(e.message))) return { status: 409, cuerpo: { errores: [MSG_DUPLICADO] } }; // carga simultánea
     throw e;
   }
-  res.status(201).json(cierrePorId(id));
+  return { status: 201, cuerpo: cierrePorId(id) };
+}
+
+router.post('/cierres', (req, res) => {
+  const r = procesarCierre(req.body, simula(req));
+  res.status(r.status).json(r.cuerpo);
 });
 
 const cierreActivo = id => (/^\d+$/.test(String(id)) ? db.prepare('SELECT * FROM cierres_caja WHERE id = ? AND eliminado_en IS NULL').get(Number(id)) : undefined);
@@ -354,20 +360,26 @@ router.get('/gastos', (req, res) => {
   res.json(filas.map(f => gastoParaApi({ ...f })));
 });
 
-router.post('/gastos', (req, res) => {
-  const { errores, datos } = validarDatosGasto(req.body, ahoraLocal().fecha);
-  if (errores.length) return res.status(400).json({ errores });
+/** Alta de un gasto general. Devuelve { status, cuerpo }; con simular=true no guarda. */
+function procesarGasto(body, simular) {
+  const { errores, datos } = validarDatosGasto(body, ahoraLocal().fecha);
+  if (errores.length) return { status: 400, cuerpo: { errores } };
   const ahora = ahoraTexto();
-  if (simula(req)) {
+  if (simular) {
     const cat = db.prepare('SELECT nombre, tipo FROM categorias_gasto WHERE id = ?').get(datos.categoria_id);
-    return res.json({ simulado: true, ...gastoParaApi({ id: null, fecha: datos.fecha, monto: datos.monto, categoria_id: datos.categoria_id,
+    return { status: 200, cuerpo: { simulado: true, ...gastoParaApi({ id: null, fecha: datos.fecha, monto: datos.monto, categoria_id: datos.categoria_id,
       categoria: cat.nombre, tipo: cat.tipo, nota: datos.nota, creado_en: null, actualizado_en: null, corregido_en: null,
-      eliminado_en: null, motivo_eliminacion: null }) });
+      eliminado_en: null, motivo_eliminacion: null }) } };
   }
   const id = Number(db.prepare(`
     INSERT INTO gastos_generales (fecha, monto, categoria_id, nota, creado_en, actualizado_en) VALUES (?, ?, ?, ?, ?, ?)
   `).run(datos.fecha, datos.monto, datos.categoria_id, datos.nota, ahora, ahora).lastInsertRowid);
-  res.status(201).json(gastoPorId(id));
+  return { status: 201, cuerpo: gastoPorId(id) };
+}
+
+router.post('/gastos', (req, res) => {
+  const r = procesarGasto(req.body, simula(req));
+  res.status(r.status).json(r.cuerpo);
 });
 
 const gastoActivo = id => (/^\d+$/.test(String(id)) ? db.prepare('SELECT * FROM gastos_generales WHERE id = ? AND eliminado_en IS NULL').get(Number(id)) : undefined);
@@ -533,4 +545,4 @@ router.get('/precios', (req, res) => {
   })));
 });
 
-module.exports = { router, listarPuntosVenta, preciosBowlParaConfig, validarPreciosBowl, guardarPrecioBowl };
+module.exports = { router, procesarCierre, procesarGasto, listarPuntosVenta, preciosBowlParaConfig, validarPreciosBowl, guardarPrecioBowl };

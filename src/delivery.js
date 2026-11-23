@@ -74,31 +74,32 @@ router.get('/pedidos', (req, res) => {
   res.json(filas.map(f => pedidoParaApi({ ...f })));
 });
 
-router.post('/pedidos', (req, res) => {
-  const { errores, datos } = validarDatosPedido(req.body);
-  if (errores.length) return res.status(400).json({ errores });
+/** Alta de un pedido de delivery. Devuelve { status, cuerpo }; con simular=true no guarda (ni el cliente). */
+function procesarPedido(body, simular) {
+  const { errores, datos } = validarDatosPedido(body);
+  if (errores.length) return { status: 400, cuerpo: { errores } };
 
   const { precioMedio, precioKilo } = preciosPotes();
   const errPrecio = errorPreciosFaltantes({ potesMedio: datos.potesMedio, potesKilo: datos.potesKilo, precioMedio, precioKilo });
-  if (errPrecio) return res.status(409).json({ errores: [errPrecio] });
+  if (errPrecio) return { status: 409, cuerpo: { errores: [errPrecio] } };
 
   const { subtotal, total } = calcularPedido({
     potesMedio: datos.potesMedio, potesKilo: datos.potesKilo, precioMedio, precioKilo,
     ajusteTipo: datos.ajuste.tipo, ajusteMonto: datos.ajuste.monto,
   });
   const errDescuento = errorDescuento(datos.ajuste, subtotal);
-  if (errDescuento) return res.status(400).json({ errores: [errDescuento] });
+  if (errDescuento) return { status: 400, cuerpo: { errores: [errDescuento] } };
 
   const { dni, nombre, direccion, telefono } = datos.contacto;
   const ahora = ahoraTexto();
-  if (simula(req)) {
+  if (simular) {
     const cliente = db.prepare('SELECT id FROM clientes_delivery WHERE dni = ?').get(dni);
-    return res.json({ simulado: true, cliente_nuevo: !cliente, ...pedidoParaApi({
+    return { status: 200, cuerpo: { simulado: true, cliente_nuevo: !cliente, ...pedidoParaApi({
       id: null, cliente_id: cliente ? cliente.id : null, dni, nombre, direccion, telefono, potes_medio: datos.potesMedio, potes_kilo: datos.potesKilo,
       precio_medio: precioMedio, precio_kilo: precioKilo, subtotal, ajuste_tipo: datos.ajuste.tipo, ajuste_monto: datos.ajuste.monto,
       ajuste_motivo: datos.ajuste.motivo, total, fecha_entrega: datos.fechaEntrega, estado: 'recibido', pago_efectivo: 0, pago_transferencia: 0,
       fecha_cobro: null, cobro_corregido_en: null, observaciones: datos.observaciones, creado_en: null, actualizado_en: null,
-      eliminado_en: null, motivo_eliminacion: null }) });
+      eliminado_en: null, motivo_eliminacion: null }) } };
   }
   let id;
   // Cliente y pedido se guardan juntos: si algo falla no queda un cliente suelto.
@@ -125,7 +126,12 @@ router.post('/pedidos', (req, res) => {
     db.exec('ROLLBACK');
     throw e;
   }
-  res.status(201).json(pedidoPorId(id));
+  return { status: 201, cuerpo: pedidoPorId(id) };
+}
+
+router.post('/pedidos', (req, res) => {
+  const r = procesarPedido(req.body, simula(req));
+  res.status(r.status).json(r.cuerpo);
 });
 
 const pedidoActivo = id => (/^\d+$/.test(String(id)) ? db.prepare('SELECT * FROM pedidos_delivery WHERE id = ? AND eliminado_en IS NULL').get(Number(id)) : undefined);
@@ -243,4 +249,4 @@ router.patch('/pedidos/:id/cobro', (req, res) => {
   res.json(pedidoPorId(actual.id));
 });
 
-module.exports = { router };
+module.exports = { router, procesarPedido };

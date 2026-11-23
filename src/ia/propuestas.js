@@ -20,7 +20,7 @@ function crearPropuestas(db, { ahora = () => new Date(), venceEnMinutos = VENCE_
       canal        TEXT NOT NULL CHECK (canal IN ('panel','telegram')),
       datos        TEXT NOT NULL,   -- el pedido tal cual se enviará al guardar (JSON)
       resumen      TEXT NOT NULL,   -- lo que devolvió el modo simular, para mostrar (JSON)
-      estado       TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente','confirmada','cancelada')),
+      estado       TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente','confirmada','cancelada','fallida')),
       creada_en    INTEGER NOT NULL,
       vence_en     INTEGER NOT NULL,
       resuelta_en  INTEGER,
@@ -79,6 +79,16 @@ function crearPropuestas(db, { ahora = () => new Date(), venceEnMinutos = VENCE_
     return { ok: false, motivo: actual.estado === 'vencida' ? 'vencida' : 'ya_resuelta' };
   }
 
+  /** Tras guardar el dato: anota cuál se creó (solo en una propuesta recién confirmada y todavía sin referencia). */
+  function marcarReferencia(id, referencia) {
+    db.prepare("UPDATE ia_propuestas SET referencia = ? WHERE id = ? AND estado = 'confirmada' AND referencia IS NULL").run(referencia, String(id));
+  }
+
+  /** Si al confirmar el servidor rechazó el dato: la propuesta pasa de 'confirmada' (sin dato creado) a 'fallida'. */
+  function marcarFallida(id) {
+    db.prepare("UPDATE ia_propuestas SET estado = 'fallida' WHERE id = ? AND estado = 'confirmada' AND referencia IS NULL").run(String(id));
+  }
+
   function registrarActividad({ canal, accion, resultado, detalle = '', referencia = null }) {
     if (!CANALES.includes(canal)) throw new Error(`Canal no válido: ${canal}.`);
     if (!RESULTADOS.includes(resultado)) throw new Error(`Resultado no válido: ${resultado}.`);
@@ -94,7 +104,7 @@ function crearPropuestas(db, { ahora = () => new Date(), venceEnMinutos = VENCE_
     }));
   }
 
-  return { crear, obtener, resolver, registrarActividad, listarActividad };
+  return { crear, obtener, resolver, marcarReferencia, marcarFallida, registrarActividad, listarActividad };
 }
 
 module.exports = { crearPropuestas, TIPOS, CANALES };
