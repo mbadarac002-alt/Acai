@@ -57,6 +57,24 @@
       <div id="res-inicio"></div>
     </div>
 
+    <section class="card" id="tab-pedido-alta" hidden>
+      <h2>Cargar pedido</h2>
+      <p class="hint">Para los pedidos que te hacen por otro medio. Tiene las mismas reglas que el formulario de los clientes: precio, descuento por baldes del mes y fecha de entrega. Avisa igual que un pedido de cliente.</p>
+      <form id="paForm" novalidate>
+        <div class="grid">
+          <div class="field"><label for="pa_dni">DNI <span class="hint">(solo números)</span></label><input id="pa_dni" inputmode="numeric" required></div>
+          <div class="field"><label for="pa_nombre">Nombre y apellido</label><input id="pa_nombre" required></div>
+          <div class="field"><label for="pa_telefono">Teléfono</label><input id="pa_telefono" type="tel" required></div>
+          <div class="field"><label for="pa_direccion">Dirección de entrega</label><input id="pa_direccion" required></div>
+          <div class="field"><label for="pa_cantidad">Cantidad de baldes</label><input id="pa_cantidad" type="number" min="1" max="50" step="1" value="1" required></div>
+        </div>
+        <p class="nota" id="paConocido" hidden></p>
+        <div class="field"><label for="pa_comentarios">Comentarios <span class="hint">(opcional, hasta 300 caracteres)</span></label><textarea id="pa_comentarios" maxlength="300" rows="2"></textarea></div>
+        <button type="submit" id="paGuardar">Cargar pedido</button>
+        <div id="paMsg"></div>
+      </form>
+    </section>
+
     <section class="card" id="tab-pedidos" hidden>
       <h2>Pedidos</h2>
       <div id="res-pedidos"></div>
@@ -453,6 +471,7 @@
 <script src="/static/caja-calculo.js"></script>
 <script src="/static/caja.js"></script>
 <script src="/static/inicio.js"></script>
+<script src="/static/pedido-alta.js"></script>
 <script src="/static/delivery-calculo.js"></script>
 <script src="/static/delivery.js"></script>
 <script>
@@ -475,7 +494,7 @@ function irASeccion(id, { actualizarDireccion = true } = {}) {
   new Set(Menu.SECCIONES.flatMap(s => s.bloques)).forEach(b => { $('#' + b).hidden = !visibles.has(b); });
   if (actualizarDireccion && location.hash !== '#' + seccion.id) history.pushState(null, '', '#' + seccion.id);
   if (['inicio', 'pedidos', 'delivery', 'carros'].includes(seccion.id)) Inicio.refrescar();
-  if (seccion.id === 'pedidos') { cargarStats(); cargarPedidos(); cargarClientes(); }
+  if (seccion.id === 'pedidos') { PedidoAlta.mostrar(); cargarStats(); cargarPedidos(); cargarClientes(); }
   if (seccion.id === 'delivery') Delivery.mostrar();
   if (seccion.vistaCaja) Caja.abrir(seccion.vistaCaja);
   window.scrollTo(0, 0);
@@ -655,6 +674,7 @@ const panel = { api, $, pesos, ddmm, irAConfiguracion: () => irASeccion('config'
 Inicio.iniciar({ ...panel, ir: id => irASeccion(id) });
 Inicio.registrar('inicio', 'res-inicio'); Inicio.registrar('pedidos', 'res-pedidos');
 Inicio.registrar('delivery', 'res-delivery'); Inicio.registrar('carros', 'res-carros');
+PedidoAlta.iniciar({ ...panel, alCrear: () => { cargarStats(); cargarPedidos(); cargarClientes(); } });
 Caja.iniciar(panel);
 Delivery.iniciar(panel);
 irASeccion(Menu.seccionDeHash(location.hash), { actualizarDireccion: false });

@@ -12,7 +12,7 @@
    */
   const SECCIONES = [
     { id: 'inicio', nombre: 'Inicio', bloques: ['tab-inicio'] },
-    { id: 'pedidos', nombre: 'Gestión pedidos', bloques: ['tab-pedidos', 'tab-clientes'] },
+    { id: 'pedidos', nombre: 'Gestión pedidos', bloques: ['tab-pedido-alta', 'tab-pedidos', 'tab-clientes'] },
     { id: 'delivery', nombre: 'Gestión delivery', bloques: ['tab-delivery'] },
     { id: 'carros', nombre: 'Gestión carros', bloques: ['tab-caja'], vistaCaja: 'cierre' },
     { id: 'gastos', nombre: 'Gastos generales', bloques: ['tab-caja'], vistaCaja: 'gastos' },
