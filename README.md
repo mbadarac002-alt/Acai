@@ -142,6 +142,8 @@ El archivo con la descripción de las funciones es `src/openapi.js` (también di
 | `RESEND_API_KEY` | Envío de mails con [Resend](https://resend.com) (recomendado en Railway) | — |
 | `MAIL_FROM` | Remitente de los mails | `Pedidos Acai <onboarding@resend.dev>` |
 | `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram para los avisos (se crea con `@BotFather`) | — |
+| `TELEGRAM_WEBHOOK_SECRET` | Activa el asistente por Telegram: clave inventada por quien administra, de 16 a 256 letras, números, `_` o `-` | — |
+| `TELEGRAM_WEBHOOK_URL` | Dirección pública del servidor para Telegram (en Railway no hace falta: usa `RAILWAY_PUBLIC_DOMAIN`) | — |
 | `ANTHROPIC_API_KEY` | Clave de la API de Claude para los asistentes de IA (en desarrollo). Sin ella los asistentes quedan desactivados | — |
 | `IA_MODELO`, `IA_TIMEOUT_MS` | Modelo de IA y tiempo máximo de espera en milisegundos | `claude-haiku-5-5`, `30000` |
 | `IA_TOPE_TOKENS_MES`, `IA_MAX_MENSAJES_HORA` | Tope mensual de tokens de la IA (entrada + salida; avisa al 80%) y mensajes por hora | `500000`, `60` |
@@ -150,6 +152,13 @@ El archivo con la descripción de las funciones es `src/openapi.js` (también di
 | `DB_PATH` | Archivo SQLite | `data/acai.db`, o `acai.db` dentro del volumen de Railway si hay uno |
 
 Sin Resend ni SMTP configurado, los mails se guardan como archivos de texto en `data/outbox/` para poder revisarlos.
+
+## Asistente por Telegram (en desarrollo)
+
+El mismo asistente del panel responde en el bot de Telegram. Las cargas llegan con botones **Confirmar** / **Cancelar**; nada se guarda sin tocarlos. Solo atiende el **chat privado** cuyo ID está cargado en el panel (a un grupo se le pueden mandar los avisos, pero ahí el asistente no responde). `/nuevo` empieza una conversación de cero. Todavía no lee fotos.
+
+- **En Railway:** cargar `TELEGRAM_WEBHOOK_SECRET` (además de `TELEGRAM_BOT_TOKEN` y `ANTHROPIC_API_KEY`). Al arrancar, el servidor se conecta solo con Telegram.
+- **En la PC:** crear un **bot de prueba** con `@BotFather`, definir las variables en dos terminales, levantar el servidor en una y correr `node scripts/telegram-local.js` en la otra.
 
 ## Publicar en Railway
 

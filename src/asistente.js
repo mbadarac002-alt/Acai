@@ -53,6 +53,9 @@ function validarMensajes(mensajes) {
   return [];
 }
 
+/** Un turno de conversación, igual para el panel y Telegram. mensajes: [{ role, content }]; canal: 'panel' | 'telegram'. */
+const conversar = ({ mensajes, canal }) => armarAgente().conversar({ mensajes, canal });
+
 const router = express.Router();
 
 router.get('/estado', (req, res) => {
@@ -64,7 +67,7 @@ router.post('/mensaje', async (req, res, next) => {
     const mensajes = req.body && req.body.mensajes;
     const errores = validarMensajes(mensajes);
     if (errores.length) return res.status(400).json({ errores });
-    const r = await armarAgente().conversar({ mensajes: mensajes.map(m => ({ role: m.role, content: m.content.trim() })), canal: 'panel' });
+    const r = await conversar({ mensajes: mensajes.map(m => ({ role: m.role, content: m.content.trim() })), canal: 'panel' });
     res.json(r);
   } catch (e) { next(e); }
 });
@@ -89,4 +92,4 @@ router.get('/actividad', (req, res) => {
   res.json(propuestas.listarActividad({ limite: req.query.limite }));
 });
 
-module.exports = { router, usarModelo };
+module.exports = { router, usarModelo, conversar, confirmacion, obtenerPropuesta: propuestas.obtener, MAX_LARGO };

@@ -6,6 +6,7 @@ const caja = require('./caja');
 const { validarPreciosPotes } = require('./delivery-reglas');
 const delivery = require('./delivery');
 const asistente = require('./asistente');
+const telegramWebhook = require('./telegram-webhook');
 const { listarPedidosMayoristas } = require('./pedidos-lectura');
 const docs = require('./docs');
 const { enviarMail } = require('./mailer');
@@ -177,6 +178,9 @@ app.get('/api/mis-pedidos', (req, res) => {
   res.json(rows);
 });
 
+// Mensajes que llegan al bot de Telegram (asistente de la propietaria). Se protege con su propia clave y chat.
+app.use('/api/telegram', telegramWebhook.router);
+
 // ---------- API del panel del propietario ----------
 const admin = express.Router();
 admin.use(requireAdmin);
@@ -326,6 +330,9 @@ if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`Acai pedidos escuchando en http://localhost:${PORT}`);
     console.log(`Panel del propietario: http://localhost:${PORT}/admin (usuario: ${ADMIN_USER})`);
+    telegramWebhook.registrarWebhook()
+      .then(r => console.log(r.registrado ? `[telegram] Asistente conectado: ${r.url}` : `[telegram] Asistente por Telegram desactivado (${r.motivo}).`))
+      .catch(e => console.error('[telegram] No se pudo conectar el asistente:', e.message));
   });
 }
 
