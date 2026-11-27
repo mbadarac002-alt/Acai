@@ -12,6 +12,7 @@ process.env.OWNER_EMAIL = 'dueno@example.com';
 const app = require('../src/server');
 const delivery = require('../src/delivery');
 const caja = require('../src/caja');
+const asistente = require('../src/asistente');
 const spec = require('../src/openapi');
 
 let base, server;
@@ -114,6 +115,13 @@ test('no hay rutas documentadas de delivery o de caja que no existan', () => {
   const reales = new Set([...rutasReales(delivery.router, '/delivery'), ...rutasReales(caja.router, '/caja'), 'GET /config', 'PUT /config', 'GET /puntos-venta']);
   const sobran = operaciones().map(({ ruta, metodo }) => clave(metodo, ruta)).filter(r => /^\w+ \/(delivery|caja)\//.test(r) && !reales.has(r));
   assert.deepEqual(sobran, [], 'documentadas pero inexistentes: ' + sobran.join(', '));
+});
+
+test('todas las rutas del asistente están documentadas, y no sobra ninguna', () => {
+  const reales = rutasReales(asistente.router, '/asistente').sort();
+  const documentadas = operaciones().map(({ ruta, metodo }) => clave(metodo, ruta)).filter(r => / \/asistente\//.test(r)).sort();
+  assert.equal(reales.length, 7);
+  assert.deepEqual(documentadas, reales);
 });
 
 // ---- Los ejemplos funcionan ----

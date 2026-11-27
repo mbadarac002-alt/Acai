@@ -76,7 +76,10 @@ def servidor(tmp_path_factory):
         "ADMIN_PASSWORD": CLAVE,
     }
     # Sin servicios externos: los mails caen en una carpeta outbox junto a la base temporal.
-    for var in ("SMTP_HOST", "RESEND_API_KEY", "TELEGRAM_BOT_TOKEN", "OWNER_EMAIL", "RAILWAY_VOLUME_MOUNT_PATH"):
+    # La clave de la IA y la del webhook también se quitan: las pruebas nunca deben usar servicios reales.
+    for var in ("SMTP_HOST", "RESEND_API_KEY", "TELEGRAM_BOT_TOKEN", "OWNER_EMAIL", "RAILWAY_VOLUME_MOUNT_PATH",
+                "ANTHROPIC_API_KEY", "TELEGRAM_WEBHOOK_SECRET", "TELEGRAM_WEBHOOK_URL", "RAILWAY_PUBLIC_DOMAIN",
+                "IA_TOPE_TOKENS_MES", "IA_MAX_MENSAJES_HORA"):
         entorno.pop(var, None)
     log = open(carpeta / "servidor.log", "w", encoding="utf-8")
     proc = subprocess.Popen(

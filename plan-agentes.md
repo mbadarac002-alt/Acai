@@ -1,6 +1,6 @@
 # Plan de implementación · Asistentes de IA
 
-> **Estado: en curso (2026-11-23).** Se empieza por el **asistente de la propietaria** (etapas A, C y D) en la rama `feature/agente-propietaria`; su spec ([spec-agente-propietaria.md](spec-agente-propietaria.md), v2) tiene las decisiones confirmadas. El **asistente de mayoristas** (etapa B) queda para después: su spec ([spec-agente-mayoristas.md](spec-agente-mayoristas.md)) sigue en borrador con preguntas abiertas.
+> **Estado (2026-11-27): asistente de la propietaria terminado (A, C y D), sin publicar**, en la rama `feature/agente-propietaria`. A3 se cubrió en D6c. Su spec ([spec-agente-propietaria.md](spec-agente-propietaria.md), v2) tiene las decisiones confirmadas. El **asistente de mayoristas** (etapa B) queda para después: su spec ([spec-agente-mayoristas.md](spec-agente-mayoristas.md)) sigue en borrador con preguntas abiertas.
 
 Metodología: igual que la caja y el delivery: **primero el test** (viéndolo fallar), **después el código**, `npm test` y `pytest` antes de pasar a la tarea siguiente, un commit por tarea. Sin push ni merge sin que se pida. Rama actual: `feature/agente-propietaria`, creada desde `master` con el menú del panel ya integrado.
 

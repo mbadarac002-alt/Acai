@@ -1,6 +1,6 @@
 # Spec · Asistente de la propietaria
 
-> **Estado: v2, decisiones principales confirmadas (2026-11-23).** Quedan abiertos solo los puntos de la sección 8 que no bloquean el comienzo. Nada de esto está implementado. Metodología: Specification Driven Development (spec → plan en [plan-agentes.md](plan-agentes.md) → código con el test primero).
+> **Estado: implementado (2026-11-27) en la rama `feature/agente-propietaria`, sin publicar.** Verificación en [verificacion-agente-propietaria.md](verificacion-agente-propietaria.md). INV-07 queda para otra rama. Metodología: Specification Driven Development (spec → plan en [plan-agentes.md](plan-agentes.md) → código con el test primero).
 
 ## 1. Objetivo y alcance
 
