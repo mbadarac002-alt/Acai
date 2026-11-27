@@ -39,6 +39,8 @@ Se recorrieron los criterios de las secciones 6 y 10 de [spec-agente-propietaria
 
 `node evaluacion/evaluar.js`, modelo `claude-haiku-5-5`, 2026-11-27: **13 de 13**, 97.218 tokens. Al leer las respuestas se corrigieron tres cosas que el control no detectaba (día de la semana, hora de vencimiento en UTC y propuesta repetida al escribir "sí"). Después se agregó un caso de carga de delivery (14 en total). **La evaluación no se repitió después de esos ajustes.**
 
+**Segunda corrida (2026-11-27), con esos ajustes y el caso de delivery: 14 de 14**, 96.303 tokens. Al leerla se corrigió cómo explica el descuento (son baldes acumulados en el mes, llegando al umbral); ese último cambio se comprobó con las pruebas automáticas, sin repetir la evaluación.
+
 ## Fallas de seguridad encontradas y corregidas (D6c)
 
 - El nombre que escribe un cliente en la página pública llegaba entero a la IA: se recorta a 60 caracteres.
@@ -47,7 +49,7 @@ Se recorrieron los criterios de las secciones 6 y 10 de [spec-agente-propietaria
 
 ## Límites y pendientes
 
-- **Sin probar:** el webhook real en Railway (en la PC se usó `scripts/telegram-local.js`), el uso en el celular de la propietaria y una carga de delivery con la IA real.
+- **Sin probar:** el webhook real en Railway (en la PC se usó `scripts/telegram-local.js`) y el uso en el celular de la propietaria.
 - **El corte de bucles** solo se probó con el modelo simulado; no se puede provocar a mano.
 - **Datos personales:** lo que la propietaria escribe en un mensaje (por ejemplo, teléfono y dirección al cargar un delivery) se envía a la API de Claude. Las propuestas (`ia_propuestas`) guardan esos datos sin vencimiento de conservación. La protección de la auditoría no reconoce cualquier dato escrito libremente.
 - **Conversación de Telegram:** vive en memoria; se pierde al reiniciar el servidor y tras 30 minutos sin mensajes.
