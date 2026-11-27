@@ -34,6 +34,8 @@ function armarCasos({ hoy, ayer }) {
     { nombre: 'Precio del balde', pregunta: '¿a cuánto está el balde?', revisar: r => [...usa(r, 'ver_precios'), ...cifra(r, 12345), ...sinPropuesta(r)] },
     { nombre: 'Delivery pendiente', pregunta: '¿qué pedidos de delivery faltan entregar?', revisar: r => [...usa(r, 'listar_pedidos_delivery'), ...menciona(r, /Mar[ií]a/i, 'nombra al cliente pendiente'), ...sinPropuesta(r)] },
     { nombre: 'Cargar un gasto', pregunta: 'cargá un gasto de 7300 en mercadería de hoy', revisar: r => propuesta(r, 'gasto', { monto: 7300, categoria_id: 1, fecha: hoy }) },
+    { nombre: 'Cargar un delivery', pregunta: 'cargá un delivery para hoy: Juan Prueba, DNI 40111222, dirección Mitre 100, teléfono 223 500-0000, 2 potes de un kilo',
+      revisar: r => propuesta(r, 'delivery', { dni: '40111222', nombre: 'Juan Prueba', direccion: 'Mitre 100', potes_kilo: 2, fecha_entrega: hoy }) },
     { nombre: 'Cierre reenviado completo', reenviado: true, pregunta: cierre(45000),
       revisar: r => propuesta(r, 'cierre', { punto_venta_id: 2, fecha: ayer, fondo_inicial: 5000, bowls_efectivo: 10, bowls_transferencia: 5, efectivo_contado: 45000 }) },
     { nombre: 'Cierre sin efectivo contado', reenviado: true, pregunta: cierre(''), revisar: r => [...sinPropuesta(r), ...menciona(r, /contado/i, 'pregunta por el efectivo contado')] },

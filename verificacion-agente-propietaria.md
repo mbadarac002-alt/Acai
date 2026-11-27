@@ -37,7 +37,7 @@ Se recorrieron los criterios de las secciones 6 y 10 de [spec-agente-propietaria
 
 ## Evaluación con la IA real
 
-`node evaluacion/evaluar.js`, modelo `claude-haiku-5-5`, 2026-11-27: **13 de 13**, 97.218 tokens. Al leer las respuestas se corrigieron tres cosas que el control no detectaba (día de la semana, hora de vencimiento en UTC y propuesta repetida al escribir "sí"). **La evaluación no se repitió después de esos ajustes.**
+`node evaluacion/evaluar.js`, modelo `claude-haiku-5-5`, 2026-11-27: **13 de 13**, 97.218 tokens. Al leer las respuestas se corrigieron tres cosas que el control no detectaba (día de la semana, hora de vencimiento en UTC y propuesta repetida al escribir "sí"). Después se agregó un caso de carga de delivery (14 en total). **La evaluación no se repitió después de esos ajustes.**
 
 ## Fallas de seguridad encontradas y corregidas (D6c)
 
