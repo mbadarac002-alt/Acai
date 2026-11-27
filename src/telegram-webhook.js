@@ -38,7 +38,8 @@ const vistas = new Set();           // update_id ya procesados: Telegram reinten
 let cola = Promise.resolve();       // los mensajes se procesan de a uno, en orden de llegada
 
 const claveValida = (s) => /^[A-Za-z0-9_-]{16,256}$/.test(s || '');
-const iguales = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+// Se comparan los bytes: dos textos del mismo largo pueden ocupar distinto y timingSafeEqual lanzaría un error.
+const iguales = (a, b) => { const [x, y] = [Buffer.from(a), Buffer.from(b)]; return x.length === y.length && timingSafeEqual(x, y); };
 
 /** Solo el chat privado de la propietaria: en un grupo cualquier integrante podría confirmar una carga. */
 function esPropietaria(chat, remitente) {
@@ -74,11 +75,13 @@ async function atenderMensaje(m) {
   const texto = reenviado ? `${MARCA_REENVIADO}\n${escrito}` : escrito;
   if (texto.length > asistente.MAX_LARGO) return responder(chatId, TEXTOS.largo);
 
-  const previos = Date.now() - conversacion.ultima > OLVIDO_MS ? [] : conversacion.mensajes;
+  // La conversación se olvida con el tiempo, y también si cambió el chat configurado como propietaria.
+  const vigente = conversacion.chatId === chatId && Date.now() - conversacion.ultima <= OLVIDO_MS;
+  const previos = vigente ? conversacion.mensajes : [];
   const mensajes = historialParaEnviar([...previos, { role: 'user', content: texto }]);
   const r = await asistente.conversar({ mensajes, canal: 'telegram' });
   const respuesta = r.texto || 'Listo.';
-  conversacion = { mensajes: [...mensajes, { role: 'assistant', content: respuesta }], ultima: Date.now() };
+  conversacion = { chatId, mensajes: [...mensajes, { role: 'assistant', content: respuesta }], ultima: Date.now() };
   await responder(chatId, respuesta);
   for (const p of r.propuestas) await mostrarPropuesta(chatId, p);
 }

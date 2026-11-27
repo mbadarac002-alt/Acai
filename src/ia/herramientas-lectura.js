@@ -3,9 +3,11 @@
 // Lo que sale hacia el modelo se limita a lo necesario (RA-8): sin DNI, teléfono, dirección ni textos libres de los clientes (P5).
 const MAX_FILAS = 100;
 const NOTA_MAX = 200;
+const NOMBRE_MAX = 60;   // el nombre lo escribe el cliente en la página pública: se recorta antes de mandarlo a la IA
 
 const fecha = (descripcion) => ({ type: 'string', description: `${descripcion} Formato AAAA-MM-DD.` });
 const recorte = (t) => String(t || '').slice(0, NOTA_MAX);
+const nombreCorto = (t) => String(t || '').slice(0, NOMBRE_MAX);
 
 /** Agrupa por estado: cantidad de pedidos y suma de totales. */
 function porEstado(filas) {
@@ -88,7 +90,7 @@ function crearHerramientasLectura({ resumenCaja, listarCierres, listarGastos, li
       if (r.status !== 200) return { error: r.cuerpo.errores };
       const { cantidad, truncado, filas } = recortar(r.cuerpo);
       return { cantidad, truncado, por_estado: porEstado(r.cuerpo), pedidos: filas.map(p => ({
-        id: p.id, cliente: p.nombre, baldes: p.cantidad, descuento_pct: p.descuento_pct, total: p.total, estado: p.estado,
+        id: p.id, cliente: nombreCorto(p.nombre), baldes: p.cantidad, descuento_pct: p.descuento_pct, total: p.total, estado: p.estado,
         fecha_pedido: p.fecha_pedido, fecha_entrega: p.fecha_entrega, pago_efectivo: p.pago_efectivo ?? 0, pago_transferencia: p.pago_transferencia ?? 0,
       })) };
     },
@@ -97,7 +99,7 @@ function crearHerramientasLectura({ resumenCaja, listarCierres, listarGastos, li
       if (r.status !== 200) return { error: r.cuerpo.errores };
       const { cantidad, truncado, filas } = recortar(r.cuerpo);
       return { cantidad, truncado, por_estado: porEstado(r.cuerpo), pedidos: filas.map(p => ({
-        id: p.id, cliente: p.nombre, potes_medio: p.potes_medio, potes_kilo: p.potes_kilo, ajuste_tipo: p.ajuste_tipo, ajuste_monto: p.ajuste_monto,
+        id: p.id, cliente: nombreCorto(p.nombre), potes_medio: p.potes_medio, potes_kilo: p.potes_kilo, ajuste_tipo: p.ajuste_tipo, ajuste_monto: p.ajuste_monto,
         total: p.total, estado: p.estado, fecha_entrega: p.fecha_entrega, pago_efectivo: p.pago_efectivo, pago_transferencia: p.pago_transferencia,
       })) };
     },
