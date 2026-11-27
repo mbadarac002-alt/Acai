@@ -46,15 +46,19 @@ Metodología: igual que la caja y el delivery: **primero el test** (viéndolo fa
 | D3 | Pestaña **Asistente** del panel (chat, propuestas con Confirmar/Cancelar, registro de actividad) | Canal 1 |
 | D4 | **Telegram**: webhook, identidad por `telegram_chat_id`, botones de confirmación | Canal 2 |
 | D5 | **Cierre reenviado** (reemplaza a la foto, decidido 2026-11-27): `/plantilla`, mensaje del vendedor reenviado al bot, tratado como datos | RA-4 |
-| D6 | Pruebas de seguridad (confirmación falsa, inyección por comentarios, chat ajeno) y evaluación | Criterios de seguridad del spec |
+| D6a | **Corte de bucles** (INV-08) | Spec 10 |
+| D6b | **Auditoría de ejecuciones** (INV-09): tabla, protección de datos, borrado a 90 días, consulta y pantalla | Spec 10 |
+| D6c | Pruebas de seguridad (confirmación falsa, inyección por comentarios, chat ajeno) y evaluación | Criterios de seguridad del spec |
 | D7 | Swagger, pytest, verificación y documentación | Informe `verificacion-agente-propietaria.md` |
 
 ## Dependencias
 
 ```
-A1 ─ A2 ─ C1 ─ C2 ─ C3 ─ D1 ─ D2 ─ D3 ─ D4 ─ D5 ─ D6 ─ D7      (esta rama)
+A1 ─ A2 ─ C1 ─ C2 ─ C3 ─ D1 ─ D2 ─ D3 ─ D4 ─ D5 ─ D6a ─ D6b ─ D6c ─ D7      (esta rama)
       └─ B1 ─ B2 ─ B3 ─ B4 ─ B5                                  (mayoristas, después)
 ```
+
+Pendiente para otra rama: **INV-07**, avisos de pedidos por mail y Telegram en segundo plano, con reintentos (1, 2 y 4 s) y 3 s como máximo por intento.
 
 Se puede parar con seguridad después de **C3** (backend listo, sin IA), de **D1** (solo consultas) o de **D3** (propietaria con panel, sin Telegram). **A1 a C3 y los tests de D no necesitan clave de IA**: se hacen con el modelo simulado. La clave se necesita recién para A3 y para probar de verdad.
 

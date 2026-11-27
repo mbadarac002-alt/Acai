@@ -87,3 +87,50 @@ Riesgos principales: inyección de instrucciones por textos de clientes, confirm
 ## 9. Pruebas
 
 Modelo simulado para los tests automáticos: confirmación atada a la propuesta, vencimiento, simulación sin guardar, identidad de Telegram, límites y registro. La calidad de lectura de los cierres y de las consultas se evalúa aparte con casos reales corridos contra el modelo. Se agregan a `npm test` y a `tests-api/`.
+
+## 10. Confiabilidad y guardrails operativos (agregado 2026-11-27)
+
+La numeración sigue la del curso. **INV-07** (avisos de pedidos en segundo plano con reintentos) queda **pendiente para otra rama**, porque toca los pedidos que ya están en producción. No se agregan entradas públicas nuevas (el webhook externo genérico se descartó).
+
+### INV-08 · Corte de bucles del agente
+
+- Cada mensaje admite como máximo **5 llamadas al modelo** (ya vigente).
+- Si el modelo pide **dos veces seguidas la misma herramienta con los mismos parámetros** (sin importar el orden de los parámetros), la segunda **no se ejecuta** y **no se vuelve a llamar al modelo**.
+- Al cortar, por repetición o por llegar al máximo, se responde: "No pude terminar la consulta. Probá de nuevo con una pregunta más concreta." Las propuestas ya preparadas se muestran y siguen necesitando Confirmar.
+- La ejecución queda con estado `circuit_breaker`.
+
+### INV-09 · Auditoría de ejecuciones
+
+Cada mensaje al asistente, incluso el bloqueado por un tope o el que falla, deja **un** registro en `audit_logs`. Complementa a `ia_actividad` (qué se consultó o cargó) y a `ia_uso` (tokens); no las reemplaza. Si el registro falla, el asistente responde igual.
+
+| Campo | Contenido |
+|---|---|
+| `id` | número correlativo |
+| `momento` | fecha y hora |
+| `origen` | `panel` o `telegram` |
+| `mensaje` | último mensaje de la propietaria, protegido (ver abajo), hasta 200 caracteres |
+| `herramientas` | nombres de las herramientas ejecutadas, en orden, **sin parámetros ni resultados** |
+| `pasos` | cantidad de llamadas al modelo (0 si se bloqueó antes) |
+| `latencia_ms` | duración total |
+| `estado` | `ok`, `error` o `circuit_breaker` |
+| `motivo` | código del error o del corte (`repeticion`, `max_vueltas`, `tope_mensual`, `limite_horario`, `ia_no_disponible`, …); vacío si salió bien |
+
+**Protección del texto** (vale también para el detalle de `ia_actividad`, que hoy guarda la pregunta tal cual):
+
+- Si se usó una herramienta de delivery, o el texto menciona delivery, dirección, domicilio, calle o teléfono, **no se guarda el texto** (se anota "[texto no guardado: datos de contacto]").
+- En los demás casos, toda secuencia de **8 o más dígitos** (con o sin espacios, puntos o guiones; teléfonos y DNI) se reemplaza por "[número]". Los montos más cortos se conservan.
+- Esta protección reduce el riesgo, pero no reconoce cualquier dato personal escrito libremente.
+
+**Conservación:** los registros de `audit_logs` de más de **90 días** se borran automáticamente.
+
+**Consulta:** `GET /api/admin/asistente/auditoria` devuelve las últimas 20 ejecuciones (las más nuevas primero), solo con el acceso del panel. La pestaña Asistente las muestra (origen, pasos, duración y estado) con un botón **Actualizar**.
+
+### Criterios de aceptación
+
+- **Dado** un modelo que pide siempre la misma consulta, **entonces** la herramienta se ejecuta una sola vez, el modelo se llama 2 veces y el estado es `circuit_breaker`.
+- **Dado** pedidos con parámetros distintos, **entonces** no se corta antes de las 5 llamadas.
+- **Dado** un mensaje desde el panel o Telegram, **entonces** queda un registro con su origen, pasos, duración y estado.
+- **Dado** un mensaje de un chat ajeno, **entonces** no hay registro de ejecución.
+- **Dado** un mensaje con un teléfono o una dirección de delivery, **entonces** esos datos no quedan en `audit_logs` ni en `ia_actividad`.
+- **Dado** una consulta de auditoría sin contraseña, **entonces** responde 401.
+- **Dado** un registro de más de 90 días, **entonces** se borra.
