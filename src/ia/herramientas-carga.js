@@ -2,6 +2,11 @@
 // Ninguna guarda: validan y calculan con el modo "simular" del servidor (mismas reglas que el panel) y crean una PROPUESTA.
 // El dato recién se guarda cuando la propietaria toca Confirmar en la aplicación (ver confirmacion.js). El modelo no puede confirmar.
 
+const { ahoraLocal } = require('../reglas');
+
+/** Fecha y hora del negocio, para que el modelo no informe el vencimiento en UTC. */
+const horaLocal = (iso) => { const a = ahoraLocal(new Date(iso)); return `${a.fecha} ${a.hora.slice(0, 5)}`; };
+
 // Campos que acepta cada carga: todo lo demás que mande el modelo se descarta.
 const CAMPOS = {
   cierre: ['punto_venta_id', 'fecha', 'tipo', 'motivo', 'fondo_inicial', 'bowls_efectivo', 'bowls_transferencia', 'gastos', 'nota_gastos', 'efectivo_contado', 'nota_diferencia'],
@@ -72,11 +77,16 @@ function crearHerramientasCarga({ simularCierre, simularGasto, simularPedido, pr
       const sim = SIMULAR[tipo](datos);
       if (sim.status !== 200) return { error: sim.cuerpo.errores };
       const resumen = elegir(sim.cuerpo, RESUMEN[tipo]);
-      const p = propuestas.crear({ tipo, datos, resumen, canal: contexto.canal || 'panel' });
-      propuestas.registrarActividad({ canal: p.canal, accion: 'propuesta_creada', resultado: 'ok', detalle: `Propuesta de ${tipo}`, referencia: { tipo: 'propuesta', id: p.id } });
+      const canal = contexto.canal || 'panel';
+      // Si ya hay una igual esperando, se vuelve a mostrar esa: dos propuestas iguales permitirían guardar el dato dos veces.
+      let p = propuestas.buscarPendiente({ tipo, datos, canal });
+      if (!p) {
+        p = propuestas.crear({ tipo, datos, resumen, canal });
+        propuestas.registrarActividad({ canal: p.canal, accion: 'propuesta_creada', resultado: 'ok', detalle: `Propuesta de ${tipo}`, referencia: { tipo: 'propuesta', id: p.id } });
+      }
       creadas.push(p);
       return {
-        propuesta_id: p.id, estado: 'pendiente', vence_en: p.vence_en, resumen,
+        propuesta_id: p.id, estado: 'pendiente', vence: horaLocal(p.vence_en), resumen,
         aviso: 'Todavía NO está guardado. Mostrale este resumen a la propietaria: se guarda solo cuando toque Confirmar en la aplicación.',
       };
     } catch (e) {

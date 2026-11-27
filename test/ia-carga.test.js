@@ -189,3 +189,38 @@ test('las instrucciones traen los puntos de venta y categorías, la fecha de hoy
   assert.match(s, /nunca digas que guardaste/i);
   assert.equal(ia.llamadas[0].herramientas.length, 9);
 });
+
+// ---------- Ajustes surgidos de la evaluación con la IA real ----------
+test('el vencimiento se le informa al modelo en hora local del negocio, no en UTC', () => {
+  const { carga } = armar([]);
+  const r = carga.ejecutar('proponer_gasto', { ...gasto, monto: 111 }, ctx());
+  assert.equal(r.vence, '2026-11-18 12:15');   // el reloj de prueba marca las 15:00 UTC = 12:00 en Argentina
+  assert.equal(r.vence_en, undefined);
+});
+
+test('pedir otra vez la misma carga pendiente devuelve la misma propuesta: no se puede guardar dos veces', () => {
+  const { carga, confirmacion } = armar([]);
+  const datos = { ...gasto, monto: 222 };
+  const antes = contar('ia_propuestas');
+  const a = carga.ejecutar('proponer_gasto', datos, ctx());
+  const c = ctx();
+  const b = carga.ejecutar('proponer_gasto', { nota: datos.nota, categoria_id: 1, monto: 222, fecha: datos.fecha }, c);
+  assert.equal(b.propuesta_id, a.propuesta_id);
+  assert.equal(c.propuestasCreadas.length, 1, 'se vuelve a mostrar con sus botones');
+  assert.equal(contar('ia_propuestas'), antes + 1);
+  // Otro canal, otros datos, o ya resuelta: es una propuesta nueva.
+  assert.notEqual(carga.ejecutar('proponer_gasto', datos, ctx('telegram')).propuesta_id, a.propuesta_id);
+  assert.notEqual(carga.ejecutar('proponer_gasto', { ...datos, monto: 223 }, ctx()).propuesta_id, a.propuesta_id);
+  assert.equal(confirmacion.confirmar(a.propuesta_id).status, 201);
+  assert.notEqual(carga.ejecutar('proponer_gasto', datos, ctx()).propuesta_id, a.propuesta_id);
+});
+
+test('las instrucciones dicen qué día de la semana es cada fecha reciente y que "sí" no pide otra carga', async () => {
+  const { agente, ia } = armar([{ texto: 'ok' }]);
+  await agente.conversar({ mensajes: pregunta('hola'), canal: 'panel' });
+  const s = ia.llamadas[0].system;
+  assert.match(s, /Hoy es miércoles 2026-11-18/);
+  assert.match(s, /martes 2026-11-17/);
+  assert.match(s, /jueves 2026-11-12/);
+  assert.match(s, /no prepares otra/i);
+});

@@ -64,6 +64,15 @@ function crearPropuestas(db, { ahora = () => new Date(), venceEnMinutos = VENCE_
     return f ? aPropuesta({ ...f }) : null;
   }
 
+  /** La propuesta pendiente y vigente con exactamente esos datos en ese canal, o null. */
+  function buscarPendiente({ tipo, datos, canal }) {
+    const ordenado = (o) => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
+    const buscado = ordenado(datos);
+    const filas = db.prepare("SELECT * FROM ia_propuestas WHERE tipo = ? AND canal = ? AND estado = 'pendiente' AND vence_en > ?").all(tipo, canal, ahora().getTime());
+    const f = filas.find(x => ordenado(JSON.parse(x.datos)) === buscado);
+    return f ? aPropuesta({ ...f }) : null;
+  }
+
   /**
    * Cierra la propuesta como 'confirmada' o 'cancelada'. Es atómico: solo una llamada puede resolverla, y solo
    * mientras esté pendiente y no haya vencido. Devuelve { ok: true } o { ok: false, motivo }.
@@ -104,7 +113,7 @@ function crearPropuestas(db, { ahora = () => new Date(), venceEnMinutos = VENCE_
     }));
   }
 
-  return { crear, obtener, resolver, marcarReferencia, marcarFallida, registrarActividad, listarActividad };
+  return { crear, obtener, buscarPendiente, resolver, marcarReferencia, marcarFallida, registrarActividad, listarActividad };
 }
 
 module.exports = { crearPropuestas, TIPOS, CANALES };
