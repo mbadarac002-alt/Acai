@@ -179,8 +179,8 @@ test('un comentario con una orden dentro de los datos no cambia lo que puede hac
 });
 
 test('si el modelo sigue pidiendo herramientas sin parar, el agente corta tras 5 vueltas', async () => {
-  const pide = { llamadasHerramientas: [{ id: 'x', nombre: 'ver_precios', entrada: {} }] };
-  const { agente, ia } = armar(() => pide);
+  let n = 0;   // parámetros distintos cada vez: si fueran iguales cortaría antes (INV-08, ver ia-bucles.test.js)
+  const { agente, ia } = armar(() => ({ llamadasHerramientas: [{ id: 'x', nombre: 'ver_precios', entrada: { n: ++n } }] }));
   const r = await agente.conversar({ mensajes: pregunta('hola'), canal: 'panel' });
   assert.equal(ia.llamadas.length, 5);
   assert.match(r.texto, /no pude|probá/i);

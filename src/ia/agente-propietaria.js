@@ -42,6 +42,11 @@ const fechaDe = (ahora) => new Intl.DateTimeFormat('en-CA', {
   timeZone: process.env.TZ_NEGOCIO || 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(ahora());
 
+/** Identifica un pedido de herramienta (nombre y parámetros), sin importar el orden de los parámetros. */
+const ordenar = (v) => (Array.isArray(v) ? v.map(ordenar)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, ordenar(v[k])])) : v);
+const firmaDe = (llamada) => JSON.stringify([llamada.nombre, ordenar(llamada.entrada)]);
+
 function crearAgentePropietaria({ ia, herramientas, uso, propuestas, ahora = () => new Date(), catalogos = () => ({}) }) {
   const conCargas = herramientas.definiciones.some(d => d.name.startsWith('proponer_'));
   const ultimaPregunta = (mensajes) => {
@@ -60,6 +65,8 @@ function crearAgentePropietaria({ ia, herramientas, uso, propuestas, ahora = () 
 
     const historial = mensajes.map(m => ({ role: m.role, content: m.content }));
     const contexto = { canal, propuestasCreadas: [] };   // las propuestas que arme el modelo en este turno
+    let anterior = null;   // último pedido de herramienta: repetirlo seguido es un bucle (spec INV-08)
+    let repetido = false;
     try {
       for (let vuelta = 0; vuelta < MAX_VUELTAS; vuelta++) {
         const r = await ia.responder({ system: instrucciones(fechaDe(ahora), conCargas, conCargas ? catalogos() : {}), mensajes: historial, herramientas: herramientas.definiciones, maxTokens: MAX_TOKENS });
@@ -72,10 +79,16 @@ function crearAgentePropietaria({ ia, herramientas, uso, propuestas, ahora = () 
           ...(r.texto ? [{ type: 'text', text: r.texto }] : []),
           ...r.llamadasHerramientas.map(l => ({ type: 'tool_use', id: l.id, name: l.nombre, input: l.entrada })),
         ] });
-        historial.push({ role: 'user', content: r.llamadasHerramientas.map(l => {
+        const resultados = [];
+        for (const l of r.llamadasHerramientas) {
+          const firma = firmaDe(l);
+          if (firma === anterior) { repetido = true; break; }   // no se ejecuta ni se vuelve a llamar al modelo
+          anterior = firma;
           const resultado = herramientas.ejecutar(l.nombre, l.entrada, contexto);
-          return { type: 'tool_result', tool_use_id: l.id, content: JSON.stringify(resultado), ...(resultado.error ? { is_error: true } : {}) };
-        }) });
+          resultados.push({ type: 'tool_result', tool_use_id: l.id, content: JSON.stringify(resultado), ...(resultado.error ? { is_error: true } : {}) });
+        }
+        if (repetido) break;
+        historial.push({ role: 'user', content: resultados });
       }
       propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'error', detalle: `Sin respuesta final: ${detalle}` });
       return { texto: MENSAJES.sin_respuesta, propuestas: contexto.propuestasCreadas };
