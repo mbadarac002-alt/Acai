@@ -45,7 +45,7 @@ Metodología: igual que la caja y el delivery: **primero el test** (viéndolo fa
 | D2 | Herramientas de **carga** (cierre, gasto, delivery) que solo crean propuestas | Nada se guarda sin confirmar |
 | D3 | Pestaña **Asistente** del panel (chat, propuestas con Confirmar/Cancelar, registro de actividad) | Canal 1 |
 | D4 | **Telegram**: webhook, identidad por `telegram_chat_id`, botones de confirmación | Canal 2 |
-| D5 | **Foto de cierre**: lectura, propuesta con lo leído y control con la cuenta de caja | RA-4 |
+| D5 | **Cierre reenviado** (reemplaza a la foto, decidido 2026-11-27): `/plantilla`, mensaje del vendedor reenviado al bot, tratado como datos | RA-4 |
 | D6 | Pruebas de seguridad (confirmación falsa, inyección por comentarios, chat ajeno) y evaluación | Criterios de seguridad del spec |
 | D7 | Swagger, pytest, verificación y documentación | Informe `verificacion-agente-propietaria.md` |
 
@@ -60,4 +60,4 @@ Se puede parar con seguridad después de **C3** (backend listo, sin IA), de **D1
 
 ## Lo que se verifica a mano
 
-Calidad de las respuestas con preguntas reales, lectura de fotos de cierres reales, el chat en celular y el flujo de confirmación por Telegram. Un punto de control con la propietaria después de D1 (consultas) y otro después de D3 (cargas en el panel).
+Calidad de las respuestas con preguntas reales, lectura de mensajes de cierre reales, el chat en celular y el flujo de confirmación por Telegram. Un punto de control con la propietaria después de D1 (consultas) y otro después de D3 (cargas en el panel).

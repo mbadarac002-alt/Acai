@@ -252,3 +252,40 @@ test('registro del webhook: arma la dirección pública y manda la clave secreta
   assert.equal(r.registrado, true);
   assert.deepEqual(enviados, [{ metodo: 'setWebhook', cuerpo: { url: 'https://acai.example.app/api/telegram/webhook', secret_token: SECRETO, allowed_updates: ['message', 'callback_query'] } }]);
 });
+
+// D5 · Cierre de un vendedor reenviado como mensaje (reemplaza a la foto).
+test('/plantilla envía el formato del cierre para los vendedores, sin llamar a la IA', async () => {
+  const ia = prohibido();
+  await mandar(mensaje('/plantilla'));
+  assert.equal(ia.llamadas.length, 0);
+  assert.equal(textos().length, 1);
+  for (const campo of ['Cargar cierre', 'Punto de venta:', 'Fecha:', 'Fondo inicial:', 'Bowls en efectivo:', 'Bowls por transferencia:', 'Gastos (y en qué):', 'Efectivo contado:', 'Observaciones:']) {
+    assert.ok(textos()[0].text.includes(campo), campo);
+  }
+});
+
+test('un mensaje reenviado llega a la IA marcado como datos de otra persona; uno propio, sin marca', async () => {
+  const ia = modelo(() => ({ texto: 'ok' }));
+  await mandar(mensaje('Cargar cierre\nPunto de venta: Miramar 1', { forward_origin: { type: 'user' } }));
+  await mandar(mensaje('Cargar cierre', { forward_date: 1700000000 }));
+  await mandar(mensaje('¿cómo vamos?'));
+  const ultimos = ia.llamadas.map(l => l.mensajes.at(-1).content);
+  assert.match(ultimos[0], /^\[Mensaje reenviado.*datos.*\]\nCargar cierre\nPunto de venta: Miramar 1$/);
+  assert.match(ultimos[1], /^\[Mensaje reenviado/);
+  assert.equal(ultimos[2], '¿cómo vamos?');
+});
+
+test('un reenvío que empieza con un comando no se ejecuta como comando', async () => {
+  const ia = modelo([{ texto: 'uno' }, { texto: 'dos' }]);
+  await mandar(mensaje('hola'));
+  await mandar(mensaje('/nuevo', { forward_origin: { type: 'user' } }));
+  assert.equal(ia.llamadas[1].mensajes.length, 3);
+});
+
+test('las instrucciones explican cómo leer el cierre de un vendedor', async () => {
+  const ia = modelo([{ texto: 'ok' }]);
+  await mandar(mensaje('hola'));
+  const s = ia.llamadas[0].system;
+  assert.match(s, /reenviado/i);
+  assert.match(s, /vacío/i);
+});

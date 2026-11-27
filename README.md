@@ -155,7 +155,9 @@ Sin Resend ni SMTP configurado, los mails se guardan como archivos de texto en `
 
 ## Asistente por Telegram (en desarrollo)
 
-El mismo asistente del panel responde en el bot de Telegram. Las cargas llegan con botones **Confirmar** / **Cancelar**; nada se guarda sin tocarlos. Solo atiende el **chat privado** cuyo ID está cargado en el panel (a un grupo se le pueden mandar los avisos, pero ahí el asistente no responde). `/nuevo` empieza una conversación de cero. Todavía no lee fotos.
+El mismo asistente del panel responde en el bot de Telegram. Las cargas llegan con botones **Confirmar** / **Cancelar**; nada se guarda sin tocarlos. Solo atiende el **chat privado** cuyo ID está cargado en el panel (a un grupo se le pueden mandar los avisos, pero ahí el asistente no responde). `/nuevo` empieza una conversación de cero. No lee fotos.
+
+**Cierres de los vendedores:** `/plantilla` envía el formato; el vendedor lo completa y la propietaria reenvía ese mensaje al bot, revisa la propuesta y confirma.
 
 - **En Railway:** cargar `TELEGRAM_WEBHOOK_SECRET` (además de `TELEGRAM_BOT_TOKEN` y `ANTHROPIC_API_KEY`). Al arrancar, el servidor se conecta solo con Telegram.
 - **En la PC:** crear un **bot de prueba** con `@BotFather`, definir las variables en dos terminales, levantar el servidor en una y correr `node scripts/telegram-local.js` en la otra.
