@@ -9,6 +9,11 @@ const fecha = (descripcion) => ({ type: 'string', description: `${descripcion} F
 const recorte = (t) => String(t || '').slice(0, NOTA_MAX);
 const nombreCorto = (t) => String(t || '').slice(0, NOMBRE_MAX);
 
+/** La regla en palabras (la misma de calcularPrecio), para que el modelo no la interprete a su manera. */
+const reglaDescuento = ({ umbral_baldes: umbral, descuento_pct: pct }) => (umbral > 0 && pct > 0
+  ? `${pct}% sobre todo el pedido cuando los baldes del cliente en el mes calendario, contando ese pedido, llegan a ${umbral} o más.`
+  : 'No hay descuento por cantidad.');
+
 /** Agrupa por estado: cantidad de pedidos y suma de totales. */
 function porEstado(filas) {
   const r = {};
@@ -106,7 +111,7 @@ function crearHerramientasLectura({ resumenCaja, listarCierres, listarGastos, li
     ver_precios: () => {
       const c = configuracion();
       return {
-        precio_balde: c.precio_balde, umbral_baldes_descuento: c.umbral_baldes, descuento_pct: c.descuento_pct, hora_corte: c.hora_corte,
+        precio_balde: c.precio_balde, umbral_baldes_descuento: c.umbral_baldes, descuento_pct: c.descuento_pct, regla_descuento: reglaDescuento(c), hora_corte: c.hora_corte,
         precio_bowl_efectivo: c.precio_bowl_efectivo, precio_bowl_transferencia: c.precio_bowl_transferencia,
         precio_pote_medio: c.precio_pote_medio, precio_pote_kilo: c.precio_pote_kilo,
       };

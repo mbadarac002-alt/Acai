@@ -94,6 +94,14 @@ test('ver_precios devuelve los precios y reglas, sin mail ni claves', () => {
   assert.ok(!/dueno@example\.com|telegram|token|clave|password/i.test(texto));
 });
 
+test('ver_precios explica la regla del descuento: baldes acumulados en el mes, llegando al umbral', () => {
+  assert.equal(lectura().ejecutar('ver_precios', {}).regla_descuento,
+    '15% sobre todo el pedido cuando los baldes del cliente en el mes calendario, contando ese pedido, llegan a 10 o más.');
+  const sin = crearHerramientasLectura({ resumenCaja: () => ({}), listarCierres: () => ({}), listarGastos: () => ({}), listarPedidosDelivery: () => ({}),
+    listarPedidosMayoristas: () => ({}), configuracion: () => ({ umbral_baldes: 0, descuento_pct: 10 }) });
+  assert.equal(sin.ejecutar('ver_precios', {}).regla_descuento, 'No hay descuento por cantidad.');
+});
+
 test('una herramienta con datos inválidos devuelve el error del servidor para que el agente lo explique', () => {
   const r = lectura().ejecutar('listar_cierres', { desde: 'ayer' });
   assert.ok(Array.isArray(r.error) && r.error.length > 0);
