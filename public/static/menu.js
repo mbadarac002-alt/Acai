@@ -17,6 +17,7 @@
     { id: 'carros', nombre: 'Gestión carros', bloques: ['tab-caja'], vistaCaja: 'cierre' },
     { id: 'gastos', nombre: 'Gastos generales', bloques: ['tab-caja'], vistaCaja: 'gastos' },
     { id: 'resumen', nombre: 'Resumen general', bloques: ['tab-caja'], vistaCaja: 'resumen' },
+    { id: 'asistente', nombre: 'Asistente', bloques: ['tab-asistente'] },
     { id: 'config', nombre: 'Configuración', bloques: ['tab-config'] },
   ];
 

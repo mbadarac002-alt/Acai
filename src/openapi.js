@@ -1,5 +1,5 @@
 // Documentación OpenAPI de la API del panel (se muestra con Swagger UI en /api-docs, solo para el propietario).
-// Cubre configuración, puntos de venta, caja y delivery. Los pedidos mayoristas todavía no están incluidos.
+// Cubre configuración, puntos de venta, caja, delivery y el asistente. Los pedidos mayoristas todavía no están incluidos.
 // test/api-docs.test.js comprueba que esté al día con las rutas reales y que los ejemplos funcionen.
 
 const ref = nombre => ({ $ref: `#/components/schemas/${nombre}` });
@@ -13,6 +13,7 @@ const consulta = (name, description, schema = { type: 'string' }, extra = {}) =>
 
 const fecha = { type: 'string', format: 'date' };
 const pesos = descripcion => ({ type: 'number', description: descripcion, example: 23000 });
+const idPropuesta = { name: 'id', in: 'path', required: true, description: 'Identificador de la propuesta', schema: { type: 'string', format: 'uuid' }, example: '00000000-0000-4000-8000-000000000000' };
 const filtroEliminados = consulta('eliminados', 'Vacío: solo los activos. `solo`: solo los eliminados. `todos`: activos y eliminados.', { type: 'string', enum: ['solo', 'todos'] });
 
 const comunes = { 401: resp('NoAutorizado') };
@@ -34,7 +35,7 @@ module.exports = {
     title: 'Açaí · API del panel del propietario',
     version: '1.0.0',
     description: [
-      'Funciones del backend que usa el panel `/admin`: configuración, puntos de venta, caja y delivery. Sirve para **probar cada función a mano**, con datos reales, antes de usarla desde una pantalla.',
+      'Funciones del backend que usa el panel `/admin`: configuración, puntos de venta, caja, delivery y asistente. Sirve para **probar cada función a mano**, con datos reales, antes de usarla desde una pantalla.',
       '',
       '**Cómo probar:** abrí una operación, tocá **Try it out**, completá los datos (ya vienen ejemplos) y tocá **Execute**. El navegador usa el mismo usuario y contraseña con los que entraste al panel.',
       '',
@@ -54,6 +55,7 @@ module.exports = {
     { name: 'Caja · gastos', description: 'Gastos generales del negocio.' },
     { name: 'Caja · resumen', description: 'Ventas totales, utilidad relativa y resultado de un rango de fechas.' },
     { name: 'Delivery', description: 'Pedidos a domicilio de potes de medio kilo y de un kilo.' },
+    { name: 'Asistente', description: 'Asistente de IA de la propietaria. Usar `/asistente/mensaje` **consume la clave de la IA**. Por Telegram entra por `POST /api/telegram/webhook` (fuera de esta API), protegido por su clave secreta y el ID de chat.' },
   ],
   paths: {
     // ---------------- Configuración ----------------
@@ -104,6 +106,7 @@ module.exports = {
       post: {
         tags: ['Caja · cierres'], summary: 'Cargar un cierre de caja',
         description: 'Un cierre por punto de venta y fecha. Para un día **trabajado** el servidor calcula los ingresos con el precio del bowl vigente ese día, el efectivo esperado (`fondo + efectivo − gastos`) y la diferencia con lo contado; si la diferencia no es cero hay que explicarla en `nota_diferencia`. Un día **no trabajado** exige `motivo`; **fin de temporada** lo admite opcional.\n\n**409** si ya hay un cierre de ese punto y fecha, o si no hay precio del bowl para esa fecha.',
+        parameters: [consulta('simular', 'Con `1` solo se valida y se calcula: responde 200 con lo que se guardaría y no guarda nada', { type: 'string', enum: ['1'] })],
         requestBody: cuerpo('CierreEntrada', 'Datos del cierre', ejCierre),
         responses: { 201: ok('Cierre creado, con los campos calculados', ref('Cierre')), ...conErrores(400, 404, 409), ...comunes },
       },
@@ -135,6 +138,7 @@ module.exports = {
       post: {
         tags: ['Caja · gastos'], summary: 'Cargar un gasto general',
         description: 'El gasto cuenta entero en el día de su fecha. La fecha no puede ser futura y el monto debe ser mayor a 0.',
+        parameters: [consulta('simular', 'Con `1` solo se valida y se calcula: responde 200 con lo que se guardaría y no guarda nada', { type: 'string', enum: ['1'] })],
         requestBody: cuerpo('GastoEntrada', 'Datos del gasto', ejGasto),
         responses: { 201: ok('Gasto creado', ref('Gasto')), ...conErrores(400), ...comunes },
       },
@@ -192,6 +196,7 @@ module.exports = {
       post: {
         tags: ['Delivery'], summary: 'Cargar un pedido de delivery',
         description: 'El servidor calcula el **subtotal** (cantidades × precios de los potes, que se guardan en el pedido) y el **total** (subtotal menos el descuento o más el cargo). Un `total` que se mande se ignora. El total puede ser 0 (regalo), pero un descuento no puede superar el subtotal.\n\nCrea el cliente si el DNI es nuevo, o actualiza sus datos de contacto. **409** si falta el precio de algún tipo de pote que se pide.',
+        parameters: [consulta('simular', 'Con `1` solo se valida y se calcula: responde 200 con lo que se guardaría y no guarda nada', { type: 'string', enum: ['1'] })],
         requestBody: cuerpo('PedidoDeliveryEntrada', 'Datos del pedido', ejPedido),
         responses: { 201: ok('Pedido creado, con subtotal y total', ref('PedidoDelivery')), ...conErrores(400, 409), ...comunes },
       },
@@ -228,6 +233,62 @@ module.exports = {
         responses: { 200: ok('Cobro corregido', ref('PedidoDelivery')), ...conErrores(400, 404, 409), ...comunes },
       },
     },
+
+    // ---------------- Asistente ----------------
+    '/asistente/estado': {
+      get: {
+        tags: ['Asistente'], summary: 'Ver si está configurado y cuánto se usó',
+        description: 'Indica si hay clave de IA, el modelo y el uso del mes frente al tope.',
+        responses: { 200: ok('Estado', ref('EstadoAsistente')), ...comunes },
+      },
+    },
+    '/asistente/mensaje': {
+      post: {
+        tags: ['Asistente'], summary: 'Enviar un mensaje al asistente',
+        description: 'Recibe la conversación (hasta 20 mensajes de hasta 2000 caracteres, que empiece y termine con uno de la propietaria). Responde texto y, si preparó una carga, la **propuesta** pendiente: no se guarda nada hasta confirmarla. Si la IA falla, no está configurada o se llegó a un tope, responde 200 explicándolo. **Consume la clave de la IA.**',
+        requestBody: cuerpo('MensajeEntrada', 'Conversación', { mensajes: [{ role: 'user', content: '¿cuánto vendimos ayer?' }] }),
+        responses: { 200: ok('Respuesta', ref('RespuestaAsistente')), ...conErrores(400), ...comunes },
+      },
+    },
+    '/asistente/propuestas/{id}': {
+      get: {
+        tags: ['Asistente'], summary: 'Ver una propuesta',
+        description: 'Estado actual de una propuesta (pendiente, confirmada, cancelada, fallida o vencida).',
+        parameters: [idPropuesta],
+        responses: { 200: ok('Propuesta', ref('Propuesta')), ...conErrores(404), ...comunes },
+      },
+    },
+    '/asistente/propuestas/{id}/confirmar': {
+      post: {
+        tags: ['Asistente'], summary: 'Confirmar y guardar una propuesta',
+        description: 'Guarda **exactamente lo propuesto**, una sola vez, con las mismas validaciones del panel (el cuerpo se ignora). **409** si ya fue resuelta o el servidor la rechaza; **410** si venció (15 minutos).',
+        parameters: [idPropuesta],
+        responses: { 201: ok('Guardado', ref('PropuestaConfirmada')), ...conErrores(400, 404, 409), 410: { description: 'La propuesta venció.', content: json(ref('Errores')) }, ...comunes },
+      },
+    },
+    '/asistente/propuestas/{id}/cancelar': {
+      post: {
+        tags: ['Asistente'], summary: 'Cancelar una propuesta',
+        description: 'No guarda nada. **409** si ya fue resuelta; **410** si venció.',
+        parameters: [idPropuesta],
+        responses: { 200: ok('Cancelada', ref('PropuestaCancelada')), ...conErrores(404, 409), 410: { description: 'La propuesta venció.', content: json(ref('Errores')) }, ...comunes },
+      },
+    },
+    '/asistente/actividad': {
+      get: {
+        tags: ['Asistente'], summary: 'Registro de actividad',
+        description: 'Qué se consultó o cargó, por qué canal y con qué resultado (lo más nuevo primero).',
+        parameters: [consulta('limite', 'Cantidad (por defecto 50, máximo 500)', { type: 'integer', minimum: 1, maximum: 500 })],
+        responses: { 200: ok('Actividad', lista('Actividad')), ...comunes },
+      },
+    },
+    '/asistente/auditoria': {
+      get: {
+        tags: ['Asistente'], summary: 'Auditoría de ejecuciones',
+        description: 'Las últimas 20 ejecuciones: origen, herramientas, pasos, duración y estado. El texto va protegido (sin teléfonos ni DNI; nada en delivery) y los registros se borran a los 90 días.',
+        responses: { 200: ok('Ejecuciones', lista('Ejecucion')), ...comunes },
+      },
+    },
   },
 
   components: {
@@ -240,6 +301,22 @@ module.exports = {
     },
     schemas: {
       Errores: { type: 'object', required: ['errores'], properties: { errores: { type: 'array', items: { type: 'string' } } } },
+
+      // --- Asistente ---
+      EstadoAsistente: { type: 'object', properties: { configurado: { type: 'boolean' }, modelo: { type: 'string', nullable: true }, uso: { type: 'object', properties: {
+        mes: { type: 'string' }, tokens: { type: 'integer' }, tope: { type: 'integer' }, porcentaje: { type: 'integer' }, aviso: { type: 'boolean' }, mensajes: { type: 'integer' } } } } },
+      MensajeEntrada: { type: 'object', required: ['mensajes'], properties: { mensajes: { type: 'array', maxItems: 20, items: { type: 'object', required: ['role', 'content'], properties: {
+        role: { type: 'string', enum: ['user', 'assistant'] }, content: { type: 'string', maxLength: 2000 } } } } } },
+      RespuestaAsistente: { type: 'object', properties: { texto: { type: 'string' }, propuestas: lista('Propuesta'), avisoUso: { type: 'boolean' }, bloqueado: { type: 'string', enum: ['tope_mensual', 'limite_horario'] } } },
+      Propuesta: { type: 'object', properties: { id: { type: 'string', format: 'uuid' }, tipo: { type: 'string', enum: ['cierre', 'gasto', 'delivery'] }, canal: { type: 'string', enum: ['panel', 'telegram'] },
+        datos: { type: 'object' }, resumen: { type: 'object' }, estado: { type: 'string', enum: ['pendiente', 'confirmada', 'cancelada', 'fallida', 'vencida'] },
+        creada_en: { type: 'string' }, vence_en: { type: 'string' }, resuelta_en: { type: 'string', nullable: true }, referencia: { type: 'integer', nullable: true } } },
+      PropuestaConfirmada: { type: 'object', properties: { propuesta: ref('Propuesta'), creado: { type: 'object', description: 'El cierre, gasto o pedido guardado' } } },
+      PropuestaCancelada: { type: 'object', properties: { propuesta: ref('Propuesta') } },
+      Actividad: { type: 'object', properties: { id: { type: 'integer' }, momento: { type: 'string' }, canal: { type: 'string' }, accion: { type: 'string' },
+        resultado: { type: 'string', enum: ['ok', 'error', 'cancelado'] }, detalle: { type: 'string' }, referencia: { type: 'object', nullable: true } } },
+      Ejecucion: { type: 'object', properties: { id: { type: 'integer' }, momento: { type: 'string' }, origen: { type: 'string', enum: ['panel', 'telegram'] }, mensaje: { type: 'string' },
+        herramientas: { type: 'array', items: { type: 'string' } }, pasos: { type: 'integer' }, latencia_ms: { type: 'integer' }, estado: { type: 'string', enum: ['ok', 'error', 'circuit_breaker'] }, motivo: { type: 'string' } } },
       MotivoEntrada: { type: 'object', required: ['motivo'], properties: { motivo: { type: 'string', description: 'Obligatorio', example: 'Cargado por error' } } },
 
       // --- Configuración ---

@@ -128,7 +128,7 @@ Se niega a cargar si el servidor ya tiene datos, para no mezclar ejemplos con da
 
 ## Documentación interactiva de la API
 
-En `/api-docs` (con el mismo usuario y contraseña del panel) hay una pantalla donde se puede **probar cada función del backend a mano**, sin usar el panel: configuración, puntos de venta, caja y delivery. Cada operación trae ejemplos precargados: se toca **Try it out** y **Execute**. Hace falta conexión a internet para cargar la pantalla. Ojo: lo que se pruebe ahí escribe en la base de datos que esté usando el servidor.
+En `/api-docs` (con el mismo usuario y contraseña del panel) hay una pantalla donde se puede **probar cada función del backend a mano**, sin usar el panel: configuración, puntos de venta, caja, delivery y asistente. Cada operación trae ejemplos precargados: se toca **Try it out** y **Execute**. Hace falta conexión a internet para cargar la pantalla. Ojo: lo que se pruebe ahí escribe en la base de datos que esté usando el servidor.
 
 El archivo con la descripción de las funciones es `src/openapi.js` (también disponible en `/api-docs/openapi.json`). Un test comprueba que esté al día con las rutas reales y que sus ejemplos funcionen, así que si se agrega o se cambia una ruta hay que actualizarlo.
 
@@ -142,11 +142,45 @@ El archivo con la descripción de las funciones es `src/openapi.js` (también di
 | `RESEND_API_KEY` | Envío de mails con [Resend](https://resend.com) (recomendado en Railway) | — |
 | `MAIL_FROM` | Remitente de los mails | `Pedidos Acai <onboarding@resend.dev>` |
 | `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram para los avisos (se crea con `@BotFather`) | — |
+| `TELEGRAM_WEBHOOK_SECRET` | Activa el asistente por Telegram: clave inventada por quien administra, de 16 a 256 letras, números, `_` o `-` | — |
+| `TELEGRAM_WEBHOOK_URL` | Dirección pública del servidor para Telegram (en Railway no hace falta: usa `RAILWAY_PUBLIC_DOMAIN`) | — |
+| `ANTHROPIC_API_KEY` | Clave de la API de Claude para el asistente de la propietaria. Sin ella queda desactivado | — |
+| `IA_MODELO`, `IA_TIMEOUT_MS` | Modelo de IA y tiempo máximo de espera en milisegundos | `claude-haiku-5-5`, `30000` |
+| `IA_TOPE_TOKENS_MES`, `IA_MAX_MENSAJES_HORA` | Tope mensual de tokens de la IA (entrada + salida; avisa al 80%) y mensajes por hora | `500000`, `60` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE` | Servidor de correo SMTP (alternativa a Resend) | — |
 | `TZ_NEGOCIO` | Zona horaria para fechas y hora de corte | `America/Argentina/Buenos_Aires` |
 | `DB_PATH` | Archivo SQLite | `data/acai.db`, o `acai.db` dentro del volumen de Railway si hay uno |
 
 Sin Resend ni SMTP configurado, los mails se guardan como archivos de texto en `data/outbox/` para poder revisarlos.
+
+## Asistente de la propietaria
+
+Un asistente de IA que **consulta** ventas, cierres, gastos, pedidos y precios, y **prepara cargas** de cierres, gastos y delivery. Nada se guarda sin tocar **Confirmar** (la propuesta vence a los 15 minutos). No elimina, no corrige ni cambia precios: eso se hace en las pantallas. A la IA no se le envían los teléfonos ni las direcciones guardados; lo que la propietaria escriba en un mensaje (por ejemplo, al cargar un delivery) sí se le envía. Detalle en [spec-agente-propietaria.md](spec-agente-propietaria.md) y [verificacion-agente-propietaria.md](verificacion-agente-propietaria.md).
+
+Se usa desde la pestaña **Asistente** del panel y por Telegram.
+
+### Por Telegram
+
+El mismo asistente del panel responde en el bot de Telegram. Las cargas llegan con botones **Confirmar** / **Cancelar**; nada se guarda sin tocarlos. Solo atiende el **chat privado** cuyo ID está cargado en el panel (a un grupo se le pueden mandar los avisos, pero ahí el asistente no responde). `/nuevo` empieza una conversación de cero. No lee fotos.
+
+**Evaluación con la IA real:** `node evaluacion/evaluar.js` (con `ANTHROPIC_API_KEY`) corre 14 casos sobre una base temporal con datos inventados, no confirma ninguna carga y guarda el informe en `data/evaluacion-ultima.md`. Consume la clave.
+
+**Auditoría:** la pestaña Asistente muestra las últimas 20 ejecuciones (origen, pasos, duración y estado). No guarda el texto en conversaciones de delivery, oculta teléfonos y DNI y borra lo que tiene más de 90 días. Si el asistente repite el mismo pedido, la ejecución se corta.
+
+**Cierres de los vendedores:** `/plantilla` envía el formato; el vendedor lo completa y la propietaria reenvía ese mensaje al bot, revisa la propuesta y confirma.
+
+- **En Railway:** cargar `TELEGRAM_WEBHOOK_SECRET` (además de `TELEGRAM_BOT_TOKEN` y `ANTHROPIC_API_KEY`). Al arrancar, el servidor se conecta solo con Telegram.
+- **En la PC:** crear un **bot de prueba** con `@BotFather`, definir las variables en dos terminales, levantar el servidor en una y correr `node scripts/telegram-local.js` en la otra.
+
+### Activar en Railway
+
+1. Crear una API key nueva en la consola de Anthropic y cargarla como `ANTHROPIC_API_KEY`.
+2. Cargar `TELEGRAM_WEBHOOK_SECRET` con una clave larga inventada, distinta de las de prueba. `TELEGRAM_BOT_TOKEN` ya se usa para los avisos.
+3. En el panel, verificar que el ID de chat sea el **personal** de la propietaria.
+4. En los registros del despliegue debe aparecer `[telegram] Asistente conectado`.
+5. La propietaria abre el bot y escribe `/start`.
+
+Para apagar el asistente: quitar `ANTHROPIC_API_KEY`. Para apagar solo Telegram: quitar `TELEGRAM_WEBHOOK_SECRET`.
 
 ## Publicar en Railway
 

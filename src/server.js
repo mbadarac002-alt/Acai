@@ -5,6 +5,9 @@ const { ahoraLocal, calcularFechaEntrega, calcularPrecio, mesDe, nombreDia } = r
 const caja = require('./caja');
 const { validarPreciosPotes } = require('./delivery-reglas');
 const delivery = require('./delivery');
+const asistente = require('./asistente');
+const telegramWebhook = require('./telegram-webhook');
+const { listarPedidosMayoristas } = require('./pedidos-lectura');
 const docs = require('./docs');
 const { enviarMail } = require('./mailer');
 const { enviarTelegram, normalizarChatId, hayToken } = require('./telegram');
@@ -175,6 +178,9 @@ app.get('/api/mis-pedidos', (req, res) => {
   res.json(rows);
 });
 
+// Mensajes que llegan al bot de Telegram (asistente de la propietaria). Se protege con su propia clave y chat.
+app.use('/api/telegram', telegramWebhook.router);
+
 // ---------- API del panel del propietario ----------
 const admin = express.Router();
 admin.use(requireAdmin);
@@ -227,55 +233,8 @@ admin.put('/config', (req, res) => {
 });
 
 admin.get('/pedidos', (req, res) => {
-  const q = k => String(req.query[k] || '').trim();
-  const estado = q('estado');
-  const dni = q('dni').replace(/\D/g, '');
-  const nombre = q('nombre');
-  const comentario = q('comentario');
-  const descuento = q('descuento');
-  const eliminados = q('eliminados'); // '' = solo activos | 'solo' = solo eliminados | 'todos' = ambos
-  const fechas = { desde: q('desde'), hasta: q('hasta'), entrega_desde: q('entrega_desde'), entrega_hasta: q('entrega_hasta') };
-
-  const errores = [];
-  if (estado && !ESTADOS.includes(estado)) errores.push('Estado inválido.');
-  if (descuento && !['con', 'sin'].includes(descuento)) errores.push('Filtro de descuento inválido.');
-  if (eliminados && !['solo', 'todos'].includes(eliminados)) errores.push('Filtro de eliminados inválido.');
-  for (const [k, v] of Object.entries(fechas)) {
-    if (v && !(/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z')))) errores.push(`Fecha inválida (${k}).`);
-  }
-  if (fechas.desde && fechas.hasta && fechas.desde > fechas.hasta) errores.push('"Pedido desde" debe ser anterior o igual a "pedido hasta".');
-  if (fechas.entrega_desde && fechas.entrega_hasta && fechas.entrega_desde > fechas.entrega_hasta) errores.push('"Entrega desde" debe ser anterior o igual a "entrega hasta".');
-  if (errores.length) return res.status(400).json({ errores });
-
-  const esc = s => s.replace(/[\\%_]/g, '\\$&');
-  const where = [];
-  const params = [];
-  if (eliminados === '') where.push('p.eliminado_en IS NULL');
-  if (eliminados === 'solo') where.push('p.eliminado_en IS NOT NULL');
-  if (estado) { where.push('p.estado = ?'); params.push(estado); }
-  if (dni) { where.push("c.dni LIKE ? ESCAPE '\\'"); params.push(`%${esc(dni)}%`); }
-  if (fechas.desde) { where.push('p.fecha_pedido >= ?'); params.push(fechas.desde); }
-  if (fechas.hasta) { where.push('p.fecha_pedido <= ?'); params.push(fechas.hasta); }
-  if (fechas.entrega_desde) { where.push('p.fecha_entrega >= ?'); params.push(fechas.entrega_desde); }
-  if (fechas.entrega_hasta) { where.push('p.fecha_entrega <= ?'); params.push(fechas.entrega_hasta); }
-  if (descuento === 'con') where.push('p.descuento_pct > 0');
-  if (descuento === 'sin') where.push('p.descuento_pct = 0');
-
-  let rows = db.prepare(`
-    SELECT p.*, c.nombre, c.dni, c.telefono, c.direccion
-    FROM pedidos p JOIN clientes c ON c.id = p.cliente_id
-    ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-    ORDER BY p.id DESC`).all(...params);
-  // Nombre y comentarios se comparan sin mayúsculas ni acentos (SQLite no los normaliza), por eso se filtran acá.
-  if (nombre) {
-    const buscado = normalizarTexto(nombre);
-    rows = rows.filter(r => normalizarTexto(r.nombre).includes(buscado));
-  }
-  if (comentario) {
-    const buscado = normalizarTexto(comentario);
-    rows = rows.filter(r => normalizarTexto(r.comentarios).includes(buscado));
-  }
-  res.json(rows);
+  const r = listarPedidosMayoristas(req.query);
+  res.status(r.status).json(r.cuerpo);
 });
 
 // Valida la forma de pago contra el total del pedido. Devuelve { efectivo, transferencia } (redondeados a
@@ -363,6 +322,7 @@ admin.get('/clientes', (req, res) => {
 admin.get('/puntos-venta', caja.listarPuntosVenta);
 admin.use('/caja', caja.router);
 admin.use('/delivery', delivery.router);
+admin.use('/asistente', asistente.router);
 app.use('/api/admin', admin);
 
 const PORT = Number(process.env.PORT || 3000);
@@ -370,6 +330,9 @@ if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`Acai pedidos escuchando en http://localhost:${PORT}`);
     console.log(`Panel del propietario: http://localhost:${PORT}/admin (usuario: ${ADMIN_USER})`);
+    telegramWebhook.registrarWebhook()
+      .then(r => console.log(r.registrado ? `[telegram] Asistente conectado: ${r.url}` : `[telegram] Asistente por Telegram desactivado (${r.motivo}).`))
+      .catch(e => console.error('[telegram] No se pudo conectar el asistente:', e.message));
   });
 }
 

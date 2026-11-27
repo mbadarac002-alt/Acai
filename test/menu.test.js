@@ -6,9 +6,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 const M = require('../public/static/menu.js');
 
-test('el menú tiene las 7 secciones en el orden pedido', () => {
-  assert.deepEqual(M.SECCIONES.map(s => s.id), ['inicio', 'pedidos', 'delivery', 'carros', 'gastos', 'resumen', 'config']);
-  assert.deepEqual(M.SECCIONES.map(s => s.nombre), ['Inicio', 'Gestión pedidos', 'Gestión delivery', 'Gestión carros', 'Gastos generales', 'Resumen general', 'Configuración']);
+test('el menú tiene las 8 secciones en el orden pedido', () => {
+  assert.deepEqual(M.SECCIONES.map(s => s.id), ['inicio', 'pedidos', 'delivery', 'carros', 'gastos', 'resumen', 'asistente', 'config']);
+  assert.deepEqual(M.SECCIONES.map(s => s.nombre), ['Inicio', 'Gestión pedidos', 'Gestión delivery', 'Gestión carros', 'Gastos generales', 'Resumen general', 'Asistente', 'Configuración']);
 });
 
 test('seccionDeHash: sección válida, con o sin #; cualquier otra cosa lleva a Inicio', () => {
