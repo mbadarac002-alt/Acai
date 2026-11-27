@@ -48,7 +48,7 @@ Metodología: igual que la caja y el delivery: **primero el test** (viéndolo fa
 | D5 | **Cierre reenviado** (reemplaza a la foto, decidido 2026-11-27): `/plantilla`, mensaje del vendedor reenviado al bot, tratado como datos | RA-4 |
 | D6a | **Corte de bucles** (INV-08) | Spec 10 |
 | D6b | **Auditoría de ejecuciones** (INV-09): tabla, protección de datos, borrado a 90 días, consulta y pantalla | Spec 10 |
-| D6c | Pruebas de seguridad (confirmación falsa, inyección por comentarios, chat ajeno) y evaluación | Criterios de seguridad del spec |
+| D6c | Pruebas de seguridad (confirmación falsa, inyección por comentarios, chat ajeno) y evaluación (`node evaluacion/evaluar.js`, 13 casos, usa la IA real) | Criterios de seguridad del spec |
 | D7 | Swagger, pytest, verificación y documentación | Informe `verificacion-agente-propietaria.md` |
 
 ## Dependencias

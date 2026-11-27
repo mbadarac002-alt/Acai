@@ -157,6 +157,8 @@ Sin Resend ni SMTP configurado, los mails se guardan como archivos de texto en `
 
 El mismo asistente del panel responde en el bot de Telegram. Las cargas llegan con botones **Confirmar** / **Cancelar**; nada se guarda sin tocarlos. Solo atiende el **chat privado** cuyo ID está cargado en el panel (a un grupo se le pueden mandar los avisos, pero ahí el asistente no responde). `/nuevo` empieza una conversación de cero. No lee fotos.
 
+**Evaluación con la IA real:** `node evaluacion/evaluar.js` (con `ANTHROPIC_API_KEY`) corre 13 casos sobre una base temporal con datos inventados, no confirma ninguna carga y guarda el informe en `data/evaluacion-ultima.md`. Consume la clave.
+
 **Auditoría:** la pestaña Asistente muestra las últimas 20 ejecuciones (origen, pasos, duración y estado). No guarda el texto en conversaciones de delivery, oculta teléfonos y DNI y borra lo que tiene más de 90 días. Si el asistente repite el mismo pedido, la ejecución se corta.
 
 **Cierres de los vendedores:** `/plantilla` envía el formato; el vendedor lo completa y la propietaria reenvía ese mensaje al bot, revisa la propuesta y confirma.

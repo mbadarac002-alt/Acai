@@ -40,8 +40,7 @@ test.after(() => { global.fetch = fetchReal; server.close(); asistente.usarModel
 test.beforeEach(() => { enviados.length = 0; webhook.reiniciar(); });
 
 const contar = (t) => db.prepare('SELECT COUNT(*) n FROM ' + t).get().n;
-const datos = () => ['pedidos', 'cierres', 'gastos_generales', 'delivery_pedidos'].filter(existe).map(contar);
-const existe = (t) => Boolean(db.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(t));
+const datos = () => ['pedidos', 'cierres_caja', 'gastos_generales', 'pedidos_delivery'].map(contar);
 const panel = async (texto) => (await fetchReal(base + '/api/admin/asistente/mensaje', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: auth },
   body: JSON.stringify({ mensajes: [{ role: 'user', content: texto }] }) })).json();
 const telegram = async (texto, chat = 111111111, secreto = SECRETO) => {
