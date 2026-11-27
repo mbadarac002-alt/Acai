@@ -86,7 +86,7 @@ window.Asistente = (() => {
     } catch (errs) {
       mensajes.push({ role: 'error', content: Array.isArray(errs) ? errs.join(' ') : 'No se pudo enviar el mensaje. Revisá la conexión e intentá de nuevo.' });
     } finally {
-      enviando = false; el('asEnviar').disabled = false; dibujar(); cargarActividad(); caja.focus();
+      enviando = false; el('asEnviar').disabled = false; dibujar(); cargarActividad(); cargarAuditoria(); caja.focus();
     }
   }
 
@@ -120,11 +120,31 @@ window.Asistente = (() => {
     } catch (errs) { cont.textContent = ''; }
   }
 
-  function mostrar() { dibujar(); mostrarEstado(); cargarActividad(); }
+  async function cargarAuditoria() {
+    const cont = el('asAuditoria');
+    try {
+      const lista = await d.api('/asistente/auditoria');
+      cont.innerHTML = '';
+      if (!lista.length) { cont.appendChild(nodo('p', 'vacio', 'Todavía no hay ejecuciones.')); return; }
+      const tabla = nodo('table'); const cuerpo = nodo('tbody');
+      for (const a of lista) {
+        const fila = nodo('tr');
+        fila.appendChild(nodo('td', null, d.ddmm(a.momento.slice(0, 10)) + a.momento.slice(10)));
+        A.filaAuditoria(a).forEach((texto, i) => fila.appendChild(nodo('td', i === 3 && a.estado !== 'ok' ? 'act-error' : null, texto)));
+        fila.title = [a.mensaje, a.herramientas.join(', ')].filter(Boolean).join(' · ');
+        cuerpo.appendChild(fila);
+      }
+      tabla.appendChild(cuerpo);
+      const envoltorio = nodo('div', 'tabla-wrap'); envoltorio.appendChild(tabla); cont.appendChild(envoltorio);
+    } catch (errs) { cont.textContent = 'No se pudo cargar. Tocá Actualizar para intentar de nuevo.'; }
+  }
+
+  function mostrar() { dibujar(); mostrarEstado(); cargarActividad(); cargarAuditoria(); }
 
   function iniciar(dependencias) {
     d = dependencias;
     el('asForm').addEventListener('submit', enviar);
+    el('asActualizar').addEventListener('click', cargarAuditoria);
     el('asNueva').addEventListener('click', () => { mensajes = []; dibujar(); el('asTexto').focus(); });
     // Enter envía; Shift+Enter hace un salto de línea.
     el('asTexto').addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); el('asForm').requestSubmit(); } });

@@ -2,6 +2,7 @@
 // y devuelve el texto final. Consulta datos y PREPARA cargas, pero no guarda nada: cada carga es una propuesta que la
 // propietaria confirma con un botón de la aplicación.
 const { ErrorIA } = require('./cliente');
+const { protegerTexto } = require('./auditoria');
 
 const MAX_VUELTAS = 5;
 const MAX_TOKENS = 1024;
@@ -47,19 +48,36 @@ const ordenar = (v) => (Array.isArray(v) ? v.map(ordenar)
   : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, ordenar(v[k])])) : v);
 const firmaDe = (llamada) => JSON.stringify([llamada.nombre, ordenar(llamada.entrada)]);
 
-function crearAgentePropietaria({ ia, herramientas, uso, propuestas, ahora = () => new Date(), catalogos = () => ({}) }) {
+function crearAgentePropietaria({ ia, herramientas, uso, propuestas, auditoria = null, ahora = () => new Date(), catalogos = () => ({}) }) {
   const conCargas = herramientas.definiciones.some(d => d.name.startsWith('proponer_'));
   const ultimaPregunta = (mensajes) => {
     const m = [...mensajes].reverse().find(x => x.role === 'user' && typeof x.content === 'string');
-    return m ? m.content.slice(0, 200) : '';
+    return m ? m.content : '';
   };
 
   /** mensajes: [{ role: 'user'|'assistant', content: texto }]. Devuelve { texto, propuestas, bloqueado?, avisoUso? }. */
   async function conversar({ mensajes, canal }) {
-    const detalle = ultimaPregunta(mensajes);
+    const inicio = Date.now();
+    // Lo que se anota de esta ejecución; se completa a medida que avanza y se guarda siempre, termine como termine.
+    const ejecucion = { herramientas: [], pasos: 0, estado: 'error', motivo: 'error_interno' };
+    try {
+      return await atender({ mensajes, canal }, ejecucion);
+    } finally {
+      try {
+        auditoria?.registrar({ origen: canal, mensaje: protegerTexto(ultimaPregunta(mensajes), ejecucion.herramientas), latenciaMs: Date.now() - inicio, ...ejecucion });
+      } catch (e) { console.error('[asistente] No se pudo guardar la auditoría:', e.message); }
+    }
+  }
+
+  async function atender({ mensajes, canal }, ejecucion) {
+    const pregunta = ultimaPregunta(mensajes);
+    // Texto protegido para el registro de actividad: depende de las herramientas usadas hasta ese momento.
+    const detalle = () => protegerTexto(pregunta, ejecucion.herramientas);
+    const terminar = (estado, motivo = '') => Object.assign(ejecucion, { estado, motivo });
     const permiso = uso.verificar();
     if (!permiso.ok) {
-      propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'error', detalle: `Bloqueada (${permiso.motivo}): ${detalle}` });
+      terminar('error', permiso.motivo);
+      propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'error', detalle: `Bloqueada (${permiso.motivo}): ${detalle()}` });
       return { texto: MENSAJES[permiso.motivo], propuestas: [], bloqueado: permiso.motivo };
     }
 
@@ -69,10 +87,12 @@ function crearAgentePropietaria({ ia, herramientas, uso, propuestas, ahora = () 
     let repetido = false;
     try {
       for (let vuelta = 0; vuelta < MAX_VUELTAS; vuelta++) {
+        ejecucion.pasos++;
         const r = await ia.responder({ system: instrucciones(fechaDe(ahora), conCargas, conCargas ? catalogos() : {}), mensajes: historial, herramientas: herramientas.definiciones, maxTokens: MAX_TOKENS });
         uso.registrar({ canal, uso: r.uso });
         if (!r.llamadasHerramientas.length) {
-          propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'ok', detalle });
+          terminar('ok');
+          propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'ok', detalle: detalle() });
           return { texto: r.texto, propuestas: contexto.propuestasCreadas, avisoUso: Boolean(permiso.aviso) };
         }
         historial.push({ role: 'assistant', content: [
@@ -84,17 +104,20 @@ function crearAgentePropietaria({ ia, herramientas, uso, propuestas, ahora = () 
           const firma = firmaDe(l);
           if (firma === anterior) { repetido = true; break; }   // no se ejecuta ni se vuelve a llamar al modelo
           anterior = firma;
+          ejecucion.herramientas.push(l.nombre);
           const resultado = herramientas.ejecutar(l.nombre, l.entrada, contexto);
           resultados.push({ type: 'tool_result', tool_use_id: l.id, content: JSON.stringify(resultado), ...(resultado.error ? { is_error: true } : {}) });
         }
         if (repetido) break;
         historial.push({ role: 'user', content: resultados });
       }
-      propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'error', detalle: `Sin respuesta final: ${detalle}` });
+      terminar('circuit_breaker', repetido ? 'repeticion' : 'max_vueltas');
+      propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'error', detalle: `Sin respuesta final: ${detalle()}` });
       return { texto: MENSAJES.sin_respuesta, propuestas: contexto.propuestasCreadas };
     } catch (e) {
       if (!(e instanceof ErrorIA)) throw e;
-      propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'error', detalle: `${e.codigo}: ${detalle}` });
+      terminar('error', e.codigo);
+      propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'error', detalle: `${e.codigo}: ${detalle()}` });
       return { texto: MENSAJES[e.codigo] || MENSAJES.ia_error, propuestas: contexto.propuestasCreadas };
     }
   }

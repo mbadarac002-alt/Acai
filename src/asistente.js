@@ -1,11 +1,11 @@
 // Rutas del asistente de la propietaria (se montan bajo /api/admin/asistente, ya protegidas por el acceso del panel):
-// el chat, el estado de uso, ver / confirmar / cancelar propuestas y el registro de actividad.
+// el chat, el estado de uso, ver / confirmar / cancelar propuestas, el registro de actividad y la auditoría.
 const express = require('express');
 const { db, getConfig } = require('./db');
 const caja = require('./caja');
 const delivery = require('./delivery');
 const { listarPedidosMayoristas } = require('./pedidos-lectura');
-const { uso, propuestas } = require('./ia');
+const { uso, propuestas, auditoria } = require('./ia');
 const { crearConfirmacion } = require('./ia/confirmacion');
 const { clienteDesdeEntorno, crearClienteIA } = require('./ia/cliente');
 const { crearHerramientasLectura } = require('./ia/herramientas-lectura');
@@ -37,7 +37,7 @@ function armarAgente() {
     simularCierre: (b) => caja.procesarCierre(b, true), simularGasto: (b) => caja.procesarGasto(b, true),
     simularPedido: (b) => delivery.procesarPedido(b, true), propuestas,
   });
-  return crearAgentePropietaria({ ia: modeloActual(), herramientas: combinarHerramientas(lectura, carga), uso, propuestas, catalogos });
+  return crearAgentePropietaria({ ia: modeloActual(), herramientas: combinarHerramientas(lectura, carga), uso, propuestas, auditoria, catalogos });
 }
 
 /** Valida la conversación que manda el panel. Devuelve la lista de errores (vacía si está bien). */
@@ -90,6 +90,10 @@ router.post('/propuestas/:id/cancelar', (req, res) => {
 
 router.get('/actividad', (req, res) => {
   res.json(propuestas.listarActividad({ limite: req.query.limite }));
+});
+
+router.get('/auditoria', (req, res) => {
+  res.json(auditoria.listar());   // últimas 20 ejecuciones (spec 10, INV-09)
 });
 
 module.exports = { router, usarModelo, conversar, confirmacion, obtenerPropuesta: propuestas.obtener, MAX_LARGO };

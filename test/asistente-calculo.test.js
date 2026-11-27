@@ -114,3 +114,8 @@ test('actividad: describe en español qué hizo el asistente y cómo salió', ()
   assert.equal(A.textoCanal('telegram'), 'Telegram');
   assert.equal(A.textoCanal('panel'), 'Panel');
 });
+
+test('auditoría: describe origen, pasos, duración y estado', () => {
+  assert.deepEqual(A.filaAuditoria({ origen: 'telegram', pasos: 1, latencia_ms: 1540, estado: 'ok', motivo: '' }), ['Telegram', '1 paso', '1,5 s', 'Correcta']);
+  assert.deepEqual(A.filaAuditoria({ origen: 'panel', pasos: 2, latencia_ms: 0, estado: 'circuit_breaker', motivo: 'repeticion' }), ['Panel', '2 pasos', '0 s', 'Cortada (pedido repetido)']);
+});
