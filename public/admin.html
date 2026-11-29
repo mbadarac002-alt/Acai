@@ -500,6 +500,10 @@
         <button type="submit">Guardar configuración</button>
         <div id="configMsg"></div>
       </form>
+      <h2 style="margin-top:22px">Últimos avisos</h2>
+      <p class="hint">Cómo salieron los últimos 20 avisos de pedidos nuevos. Si uno figura como fallido, el pedido igual está en <strong>Gestión pedidos</strong>. Se borran a los 90 días.</p>
+      <div class="acciones"><button type="button" id="avisosActualizar" class="secundario">Actualizar</button></div>
+      <div id="avisosLista"></div>
     </section>
   </main>
 
@@ -514,6 +518,7 @@
 <script src="/static/delivery.js"></script>
 <script src="/static/asistente-calculo.js"></script>
 <script src="/static/asistente.js"></script>
+<script src="/static/avisos.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const pesos = n => '$' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -537,6 +542,7 @@ function irASeccion(id, { actualizarDireccion = true } = {}) {
   if (seccion.id === 'pedidos') { PedidoAlta.mostrar(); cargarStats(); cargarPedidos(); cargarClientes(); }
   if (seccion.id === 'delivery') Delivery.mostrar();
   if (seccion.id === 'asistente') Asistente.mostrar();
+  if (seccion.id === 'config') Avisos.cargar();
   if (seccion.vistaCaja) Caja.abrir(seccion.vistaCaja);
   window.scrollTo(0, 0);
 }
@@ -719,6 +725,7 @@ PedidoAlta.iniciar({ ...panel, alCrear: () => { cargarStats(); cargarPedidos(); 
 Caja.iniciar(panel);
 Delivery.iniciar(panel);
 Asistente.iniciar(panel);
+Avisos.iniciar(panel);
 irASeccion(Menu.seccionDeHash(location.hash), { actualizarDireccion: false });
 </script>
 </body>

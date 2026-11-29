@@ -235,6 +235,9 @@ admin.put('/config', (req, res) => {
   res.json(configCompleta());
 });
 
+// Cómo salió cada aviso de pedido nuevo (INV-07).
+admin.get('/avisos', (req, res) => res.json(avisos.listar()));
+
 admin.get('/pedidos', (req, res) => {
   const r = listarPedidosMayoristas(req.query);
   res.status(r.status).json(r.cuerpo);

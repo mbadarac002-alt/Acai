@@ -79,3 +79,14 @@ test('un canal sin datos queda no_configurado', async () => {
   await avisos.esperar();
   assert.deepEqual(filas(pedido_id), { mail: ['enviado', 1, ''], telegram: ['no_configurado', 0, ''] });
 });
+
+test('la consulta de avisos exige contraseña y devuelve los últimos, nuevos primero', async () => {
+  assert.equal((await fetchReal(base + '/api/admin/avisos')).status, 401);
+  const { pedido_id } = await (await pedir()).json();
+  await avisos.esperar();
+  const r = await fetchReal(base + '/api/admin/avisos', { headers: { Authorization: 'Basic ' + Buffer.from('admin:admin').toString('base64') } });
+  assert.equal(r.status, 200);
+  const lista = await r.json();
+  assert.equal(lista[0].pedido_id, pedido_id);
+  assert.doesNotMatch(JSON.stringify(lista), /Ana|duena@|123456789/, 'sin datos del cliente ni destinatario');
+});

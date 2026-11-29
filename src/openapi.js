@@ -72,6 +72,13 @@ module.exports = {
         responses: { 200: ok('Configuración guardada', ref('Config')), ...conErrores(400), ...comunes },
       },
     },
+    '/avisos': {
+      get: {
+        tags: ['Configuración'], summary: 'Últimos avisos de pedidos',
+        description: 'Los últimos 20 avisos de pedidos nuevos (uno por pedido y canal), con su estado e intentos. Se envían en segundo plano, con hasta 3 reintentos. No incluye destinatario, texto ni datos del cliente; se borran a los 90 días.',
+        responses: { 200: ok('Avisos', lista('Aviso')), ...comunes },
+      },
+    },
     '/puntos-venta': {
       get: {
         tags: ['Puntos de venta'], summary: 'Listar los puntos de venta',
@@ -345,6 +352,9 @@ module.exports = {
           precio_pote_medio: { ...pesos('Opcional, mayor a 0'), example: 6000 }, precio_pote_kilo: { ...pesos('Opcional, mayor a 0'), example: 11000 },
         },
       },
+      Aviso: { type: 'object', properties: { id: { type: 'integer' }, momento: { type: 'string', example: '2026-11-29 14:05' }, pedido_id: { type: 'integer' },
+        canal: { type: 'string', enum: ['mail', 'telegram'] }, estado: { type: 'string', enum: ['pendiente', 'enviado', 'fallido', 'no_configurado', 'interrumpido'] },
+        intentos: { type: 'integer', minimum: 0, maximum: 4 }, motivo: { type: 'string', example: 'http_503' } } },
       PuntoVenta: { type: 'object', properties: { id: { type: 'integer' }, nombre: { type: 'string', example: 'Miramar 1' }, activo: { type: 'integer', enum: [0, 1] } } },
 
       // --- Caja ---
