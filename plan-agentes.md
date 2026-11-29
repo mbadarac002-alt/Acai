@@ -58,7 +58,7 @@ A1 ─ A2 ─ C1 ─ C2 ─ C3 ─ D1 ─ D2 ─ D3 ─ D4 ─ D5 ─ D6a ─ D6
       └─ B1 ─ B2 ─ B3 ─ B4 ─ B5                                  (mayoristas, después)
 ```
 
-Pendiente para otra rama: **INV-07**, avisos de pedidos por mail y Telegram en segundo plano, con reintentos (1, 2 y 4 s) y 3 s como máximo por intento.
+Hecho en otra rama (ver [plan-avisos.md](plan-avisos.md)): **INV-07**, avisos de pedidos por mail y Telegram en segundo plano, con reintentos (1, 2 y 4 s) y 3 s como máximo por intento.
 
 Se puede parar con seguridad después de **C3** (backend listo, sin IA), de **D1** (solo consultas) o de **D3** (propietaria con panel, sin Telegram). **A1 a C3 y los tests de D no necesitan clave de IA**: se hacen con el modelo simulado. La clave se necesita recién para A3 y para probar de verdad.
 

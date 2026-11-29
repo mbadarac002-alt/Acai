@@ -1,6 +1,6 @@
 # Especificación: avisos de pedidos resilientes (INV-07)
 
-> **Estado: aprobado (2026-11-29).** Rama `feature/avisos-resilientes`. Metodología: Specification Driven Development (spec → plan en [plan-avisos.md](plan-avisos.md) → test primero → código).
+> **Estado: implementado (2026-11-29) en la rama `feature/avisos-resilientes`, sin publicar.** Verificación en [verificacion-avisos.md](verificacion-avisos.md). Metodología: Specification Driven Development (spec → plan en [plan-avisos.md](plan-avisos.md) → test primero → código).
 
 ## 1. Objetivo
 
