@@ -9,11 +9,15 @@ const asistente = require('./asistente');
 const telegramWebhook = require('./telegram-webhook');
 const { listarPedidosMayoristas } = require('./pedidos-lectura');
 const docs = require('./docs');
+const { crearRespaldo } = require('./respaldo');
 const { enviarMail } = require('./mailer');
 const { enviarTelegram, normalizarChatId, hayToken } = require('./telegram');
 
 const app = express();
 app.use(express.json());
+
+const respaldo = crearRespaldo(db); // copia de seguridad descargable desde el panel
+app.locals.respaldo = respaldo;
 
 const ESTADOS = ['recibido', 'en_proceso', 'entregado', 'cobrado'];
 const MAX_BALDES = 50;
@@ -230,6 +234,23 @@ admin.put('/config', (req, res) => {
     ...potes.cambios,
   });
   res.json(configCompleta());
+});
+
+// Copia de seguridad: la base completa en un archivo, y cuándo se descargó por última vez.
+admin.get('/respaldo/estado', (req, res) => res.json(respaldo.estado()));
+admin.get('/respaldo', (req, res) => {
+  const fallo = (e) => {
+    console.error('[respaldo] No se pudo entregar la copia:', e.message);
+    if (!res.headersSent) res.status(500).json({ errores: ['No se pudo generar la copia. Intentá de nuevo.'] });
+  };
+  let copia;
+  try { copia = respaldo.generar(); }
+  catch (e) { return fallo(e); }
+  res.download(copia.archivo, copia.nombre, { dotfiles: 'allow', cacheControl: false, headers: { 'Cache-Control': 'no-store' } }, (e) => {
+    copia.borrar();
+    if (e) return fallo(e);
+    respaldo.registrarDescarga();
+  });
 });
 
 admin.get('/pedidos', (req, res) => {
