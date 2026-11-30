@@ -105,7 +105,7 @@ const rutasReales = (router, prefijo) => router.stack.filter(l => l.route).flatM
 test('todas las rutas de delivery y de caja (más configuración y puntos de venta) están documentadas', () => {
   const documentadas = new Set(operaciones().map(({ ruta, metodo }) => clave(metodo, ruta)));
   const reales = [...rutasReales(delivery.router, '/delivery'), ...rutasReales(caja.router, '/caja'),
-    'GET /config', 'PUT /config', 'GET /puntos-venta'];
+    'GET /config', 'PUT /config', 'GET /puntos-venta', 'GET /respaldo', 'GET /respaldo/estado', 'GET /avisos'];
   assert.ok(reales.length >= 20);
   const faltan = reales.filter(r => !documentadas.has(r));
   assert.deepEqual(faltan, [], 'rutas sin documentar: ' + faltan.join(', '));
@@ -158,7 +158,7 @@ test('los ejemplos de caja funcionan: cargar, corregir y eliminar un cierre y un
 });
 
 test('las consultas documentadas responden: configuración, puntos de venta, categorías, precios, cierres, gastos, delivery y resumen', async () => {
-  const consultas = ['/config', '/puntos-venta', '/caja/categorias', '/caja/precios', '/caja/cierres', '/caja/gastos', '/delivery/pedidos',
+  const consultas = ['/config', '/puntos-venta', '/caja/categorias', '/caja/precios', '/respaldo/estado', '/respaldo', '/avisos', '/caja/cierres', '/caja/gastos', '/delivery/pedidos',
     '/caja/resumen?desde=2025-01-01&hasta=2025-12-31', '/caja/resumen?desde=2025-11-01&hasta=2025-11-30&agrupar=semana'];
   for (const c of consultas) assert.equal((await adm(c, 'GET')).status, 200, c);
 });

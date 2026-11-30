@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const { db, getConfig, setConfig } = require('./db');
@@ -9,11 +10,19 @@ const asistente = require('./asistente');
 const telegramWebhook = require('./telegram-webhook');
 const { listarPedidosMayoristas } = require('./pedidos-lectura');
 const docs = require('./docs');
+const { crearRespaldo } = require('./respaldo');
+const { crearAvisos } = require('./avisos');
 const { enviarMail } = require('./mailer');
 const { enviarTelegram, normalizarChatId, hayToken } = require('./telegram');
 
 const app = express();
 app.use(express.json());
+
+const respaldo = crearRespaldo(db); // copia de seguridad descargable desde el panel
+app.locals.respaldo = respaldo;
+// Avisos de pedidos nuevos: en segundo plano y con reintentos (INV-07).
+const avisos = crearAvisos(db);
+app.locals.avisos = avisos;
 
 const ESTADOS = ['recibido', 'en_proceso', 'entregado', 'cobrado'];
 const MAX_BALDES = 50;
@@ -46,7 +55,7 @@ app.get('/api/precio', (req, res) => {
   res.json({ precio_balde: c.precio_balde });
 });
 
-app.post('/api/pedidos', async (req, res) => {
+app.post('/api/pedidos', (req, res) => {
   const nombre = String(req.body.nombre || '').trim();
   const dni = String(req.body.dni || '').replace(/\D/g, '');
   const direccion = String(req.body.direccion || '').trim();
@@ -105,8 +114,10 @@ app.post('/api/pedidos', async (req, res) => {
     return res.status(500).json({ errores: ['No se pudo registrar el pedido. Intente nuevamente.'] });
   }
 
-  // 4. Notificar al propietario por el/los canal(es) elegidos en el panel.
-  //    Cada canal es independiente y, si falla, el pedido igual queda registrado.
+  res.status(201).json(resultado);
+
+  // 4. Avisar por el/los canal(es) elegidos en el panel, en segundo plano: el cliente no espera.
+  //    Cada canal es independiente, se reintenta si falla y el pedido queda registrado igual.
   const asunto = `Nuevo pedido #${resultado.pedido_id} - ${resultado.cantidad} baldes - ${nombre}`;
   const resumenTelegram = [
     `Nuevo pedido #${resultado.pedido_id}${resultado.cliente_nuevo ? ' (cliente nuevo)' : ''}`,
@@ -118,7 +129,8 @@ app.post('/api/pedidos', async (req, res) => {
   const canal = config.canal_notificacion;
   const envios = [];
   if (canal === 'mail' || canal === 'ambos') {
-    envios.push(['mail', () => enviarMail({
+    envios.push(['mail', (intento) => enviarMail({
+      ...intento,
       to: config.email_propietario,
       subject: asunto,
       text: [
@@ -143,14 +155,9 @@ app.post('/api/pedidos', async (req, res) => {
     })]);
   }
   if (canal === 'telegram' || canal === 'ambos') {
-    envios.push(['telegram', () => enviarTelegram({ chatId: config.telegram_chat_id, text: resumenTelegram })]);
+    envios.push(['telegram', ({ signal }) => enviarTelegram({ chatId: config.telegram_chat_id, text: resumenTelegram, signal })]);
   }
-  await Promise.all(envios.map(async ([nombreCanal, enviar]) => {
-    try { await enviar(); }
-    catch (e) { console.error(`[${nombreCanal}] Error enviando notificación:`, e.message); }
-  }));
-
-  res.status(201).json(resultado);
+  for (const [nombreCanal, enviar] of envios) avisos.disparar({ pedidoId: resultado.pedido_id, canal: nombreCanal, enviar });
 });
 
 // Historial de pedidos del cliente, identificado por DNI, con filtro opcional por fecha del pedido.
@@ -231,6 +238,25 @@ admin.put('/config', (req, res) => {
   });
   res.json(configCompleta());
 });
+
+// Copia de seguridad: la base completa en un archivo, y cuándo se descargó por última vez.
+admin.get('/respaldo/estado', (req, res) => res.json(respaldo.estado()));
+admin.get('/respaldo', (req, res) => {
+  let nombre, datos;
+  try {
+    const copia = respaldo.generar();
+    nombre = copia.nombre;
+    try { datos = fs.readFileSync(copia.archivo); } // la base es chica: se lee entera y el temporal se borra enseguida
+    finally { copia.borrar(); }
+  } catch (e) {
+    console.error('[respaldo] No se pudo generar la copia:', e.message);
+    return res.status(500).json({ errores: ['No se pudo generar la copia. Intentá de nuevo.'] });
+  }
+  res.on('finish', () => respaldo.registrarDescarga()); // solo cuenta si se terminó de enviar
+  res.attachment(nombre).type('application/octet-stream').set('Cache-Control', 'no-store').send(datos);
+});
+// Cómo salió cada aviso de pedido nuevo (INV-07).
+admin.get('/avisos', (req, res) => res.json(avisos.listar()));
 
 admin.get('/pedidos', (req, res) => {
   const r = listarPedidosMayoristas(req.query);
@@ -328,6 +354,7 @@ app.use('/api/admin', admin);
 const PORT = Number(process.env.PORT || 3000);
 if (require.main === module) {
   app.listen(PORT, () => {
+    avisos.marcarInterrumpidos();
     console.log(`Acai pedidos escuchando en http://localhost:${PORT}`);
     console.log(`Panel del propietario: http://localhost:${PORT}/admin (usuario: ${ADMIN_USER})`);
     telegramWebhook.registrarWebhook()
