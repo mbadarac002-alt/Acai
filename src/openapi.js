@@ -72,6 +72,20 @@ module.exports = {
         responses: { 200: ok('Configuración guardada', ref('Config')), ...conErrores(400), ...comunes },
       },
     },
+    '/respaldo': {
+      get: {
+        tags: ['Configuración'], summary: 'Descargar una copia de seguridad',
+        description: 'La base completa (SQLite) en un archivo `acai-copia-AAAA-MM-DD-HHMM.db`. **Contiene datos personales de los clientes.** No incluye claves ni contraseñas.',
+        responses: { 200: { description: 'El archivo', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } }, ...comunes },
+      },
+    },
+    '/respaldo/estado': {
+      get: {
+        tags: ['Configuración'], summary: 'Última copia descargada',
+        description: 'Cuándo se descargó la última copia y si conviene hacer otra (nunca, o hace más de 7 días).',
+        responses: { 200: ok('Estado', ref('EstadoRespaldo')), ...comunes },
+      },
+    },
     '/puntos-venta': {
       get: {
         tags: ['Puntos de venta'], summary: 'Listar los puntos de venta',
@@ -345,6 +359,7 @@ module.exports = {
           precio_pote_medio: { ...pesos('Opcional, mayor a 0'), example: 6000 }, precio_pote_kilo: { ...pesos('Opcional, mayor a 0'), example: 11000 },
         },
       },
+      EstadoRespaldo: { type: 'object', properties: { ultima: { type: 'string', nullable: true, example: '2026-11-30 10:15' }, dias: { type: 'integer', nullable: true }, avisar: { type: 'boolean' } } },
       PuntoVenta: { type: 'object', properties: { id: { type: 'integer' }, nombre: { type: 'string', example: 'Miramar 1' }, activo: { type: 'integer', enum: [0, 1] } } },
 
       // --- Caja ---
