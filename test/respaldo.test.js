@@ -59,8 +59,9 @@ test('descarga un archivo con fecha y hora, sin caché, íntegro y con los mismo
   assert.equal(datos[1].length, 2);
   copia.close();
   assert.deepEqual(cuentas(db), datos, 'los datos cargados no cambian');
-  await new Promise(res => setTimeout(res, 100));
   assert.equal(temporales().length, antes);
+  // La descarga se anota al terminar de enviarla: puede ser un instante después de recibirla.
+  for (let i = 0; i < 100 && !app.locals.respaldo.estado().ultima; i++) await new Promise(res => setTimeout(res, 20));
 });
 
 test('el sistema arranca con la copia y muestra sus datos', () => {

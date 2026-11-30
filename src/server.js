@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const { db, getConfig, setConfig } = require('./db');
@@ -239,18 +240,18 @@ admin.put('/config', (req, res) => {
 // Copia de seguridad: la base completa en un archivo, y cuándo se descargó por última vez.
 admin.get('/respaldo/estado', (req, res) => res.json(respaldo.estado()));
 admin.get('/respaldo', (req, res) => {
-  const fallo = (e) => {
-    console.error('[respaldo] No se pudo entregar la copia:', e.message);
-    if (!res.headersSent) res.status(500).json({ errores: ['No se pudo generar la copia. Intentá de nuevo.'] });
-  };
-  let copia;
-  try { copia = respaldo.generar(); }
-  catch (e) { return fallo(e); }
-  res.download(copia.archivo, copia.nombre, { dotfiles: 'allow', cacheControl: false, headers: { 'Cache-Control': 'no-store' } }, (e) => {
-    copia.borrar();
-    if (e) return fallo(e);
-    respaldo.registrarDescarga();
-  });
+  let nombre, datos;
+  try {
+    const copia = respaldo.generar();
+    nombre = copia.nombre;
+    try { datos = fs.readFileSync(copia.archivo); } // la base es chica: se lee entera y el temporal se borra enseguida
+    finally { copia.borrar(); }
+  } catch (e) {
+    console.error('[respaldo] No se pudo generar la copia:', e.message);
+    return res.status(500).json({ errores: ['No se pudo generar la copia. Intentá de nuevo.'] });
+  }
+  res.on('finish', () => respaldo.registrarDescarga()); // solo cuenta si se terminó de enviar
+  res.attachment(nombre).type('application/octet-stream').set('Cache-Control', 'no-store').send(datos);
 });
 
 admin.get('/pedidos', (req, res) => {
