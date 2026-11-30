@@ -39,7 +39,7 @@
       msg.textContent = 'No se pudo descargar la copia. Intentá de nuevo.'; msg.className = 'msg error';
     }
     boton.disabled = false;
-    cargar();
+    setTimeout(cargar, 1000); // el servidor anota la descarga apenas termina de enviarla
   }
 
   function iniciar(dependencias) {
