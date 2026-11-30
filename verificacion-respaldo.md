@@ -1,6 +1,6 @@
 # Verificación de la copia de seguridad descargable
 
-Criterios de la sección 5 de [spec-respaldo.md](spec-respaldo.md). Estado al 2026-11-30: **512 tests de Node (`npm test`) y 250 de pytest (más 2 `xfail` ajenos), todos pasan.** La rama `feature/respaldo` **no está publicada**.
+Criterios de la sección 5 de [spec-respaldo.md](spec-respaldo.md). Estado al 2026-11-30: **512 tests de Node (`npm test`) y 250 de pytest (más 2 `xfail` ajenos), todos pasan.** Publicado el 2026-11-30, después de probarlo en la PC.
 
 | Criterio | Estado | Cómo se comprobó |
 |---|---|---|
@@ -12,6 +12,6 @@ Criterios de la sección 5 de [spec-respaldo.md](spec-respaldo.md). Estado al 20
 
 ## Sin probar
 
-- La tarjeta y la descarga en un navegador y en un celular.
+- La descarga en un celular (en la PC se probó a mano).
 - La descarga en Railway.
 - Subir una copia al volumen de Railway para restaurarla.

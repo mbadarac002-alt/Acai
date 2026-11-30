@@ -1,6 +1,6 @@
 # Verificación de los avisos de pedidos resilientes (INV-07)
 
-Criterios de la sección 7 de [spec-avisos.md](spec-avisos.md). Estado al 2026-11-29: **525 tests de Node (`npm test`) y 251 de pytest (más 2 `xfail` ajenos), todos pasan.** La rama `feature/avisos-resilientes` **no está publicada**.
+Criterios de la sección 7 de [spec-avisos.md](spec-avisos.md). Estado al 2026-11-29: **525 tests de Node (`npm test`) y 251 de pytest (más 2 `xfail` ajenos), todos pasan.** Publicado el 2026-11-30; se probó antes en la PC.
 
 | Criterio | Estado | Cómo se comprobó |
 |---|---|---|
@@ -17,5 +17,4 @@ Criterios de la sección 7 de [spec-avisos.md](spec-avisos.md). Estado al 2026-1
 ## Sin probar
 
 - Con Resend y Telegram **reales** (todas las pruebas los simulan), incluida la clave de no repetición de Resend.
-- La tarjeta **Últimos avisos** en un navegador (se probaron sus textos y la consulta).
 - El envío por SMTP real.
