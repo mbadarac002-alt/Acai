@@ -190,7 +190,11 @@ test('notificaciones: canal mail / telegram / ambos y validaciones', async () =>
     return realFetch(url, opts);
   };
   try {
-    const pedir = async () => (await post('/api/pedidos', { ...cliente, cantidad: 1, comentarios: 'Tocar timbre' })).status;
+    const pedir = async () => {
+      const { status } = await post('/api/pedidos', { ...cliente, cantidad: 1, comentarios: 'Tocar timbre' });
+      await app.locals.avisos.esperar(); // los avisos salen en segundo plano
+      return status;
+    };
 
     // Validaciones
     delete process.env.TELEGRAM_BOT_TOKEN;

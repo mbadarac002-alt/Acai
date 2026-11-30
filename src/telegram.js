@@ -11,25 +11,27 @@ function normalizarChatId(valor) {
 const hayToken = () => Boolean(process.env.TELEGRAM_BOT_TOKEN);
 
 /** Llama a un método de la API de bots de Telegram. Lanza si Telegram lo rechaza. */
-async function llamarTelegram(metodo, datos, token = process.env.TELEGRAM_BOT_TOKEN) {
+async function llamarTelegram(metodo, datos, token = process.env.TELEGRAM_BOT_TOKEN, { signal } = {}) {
   const r = await fetch(`https://api.telegram.org/bot${token}/${metodo}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(datos),
-    signal: AbortSignal.timeout(15000),
+    signal: signal || AbortSignal.timeout(15000),
   });
   const cuerpo = await r.json().catch(() => ({}));
   // Nunca se incluye el token en el mensaje de error.
-  if (!r.ok || !cuerpo.ok) throw new Error(`Telegram respondió ${r.status}: ${cuerpo.description || 'error desconocido'}`);
+  if (!r.ok || !cuerpo.ok) {
+    throw Object.assign(new Error(`Telegram respondió ${r.status}: ${cuerpo.description || 'error desconocido'}`), { status: r.status });
+  }
   return cuerpo.result;
 }
 
-async function enviarTelegram({ chatId, text }) {
+async function enviarTelegram({ chatId, text, signal }) {
   if (!hayToken() || !chatId) {
     console.warn('[telegram] Falta TELEGRAM_BOT_TOKEN o el ID de chat del propietario; no se envía la notificación.');
     return { enviado: false, motivo: 'sin token o chat_id' };
   }
-  await llamarTelegram('sendMessage', { chat_id: chatId, text });
+  await llamarTelegram('sendMessage', { chat_id: chatId, text }, undefined, { signal });
   return { enviado: true, via: 'telegram' };
 }
 

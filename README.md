@@ -38,6 +38,8 @@ En **Gestión pedidos** del panel, cada pedido tiene un botón **Eliminar** que 
 
 En el panel (**Configuración → Notificaciones de nuevos pedidos**) el propietario elige recibir los avisos por **mail**, **Telegram** o **ambos**, y carga su email y su ID de chat de Telegram. El valor por defecto es solo mail. Cada canal es independiente: si uno falla, el pedido y el otro aviso igual se registran.
 
+Los avisos salen **en segundo plano**: el cliente no espera. Cada intento dura como máximo 3 segundos y, ante una falla de red o del servicio, se reintenta hasta 3 veces (tras 1, 2 y 4 segundos); un rechazo (clave o destinatario inválido) no se reintenta. En **Configuración → Últimos avisos** se ve cómo salió cada uno. Los reintentos cubren cortes breves y no continúan si el servidor se reinicia.
+
 **Configurar Telegram (una sola vez):**
 1. Quien administra el sistema crea el bot hablando con `@BotFather` en Telegram (comando `/newbot`) y carga el token que le da en la variable de entorno `TELEGRAM_BOT_TOKEN` (en Railway: Variables).
 2. El propietario abre ese bot y toca **Iniciar**; si no, el bot no puede escribirle.

@@ -22,7 +22,7 @@ if (process.env.SMTP_HOST) {
  *  2. SMTP si está SMTP_HOST.
  *  3. Si no hay nada configurado, lo guarda como archivo en outbox/ (modo prototipo).
  */
-async function enviarMail({ to, subject, text }) {
+async function enviarMail({ to, subject, text, signal, claveUnica }) {
   if (!to) {
     console.warn('[mail] No hay email del propietario configurado; no se envía la notificación.');
     return { enviado: false, motivo: 'sin destinatario' };
@@ -30,10 +30,14 @@ async function enviarMail({ to, subject, text }) {
   if (process.env.RESEND_API_KEY) {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json',
+        ...(claveUnica ? { 'Idempotency-Key': claveUnica } : {}), // un reintento no genera un segundo mail
+      },
+      signal,
       body: JSON.stringify({ from: process.env.MAIL_FROM || 'Pedidos Acai <onboarding@resend.dev>', to: [to], subject, text }),
     });
-    if (!r.ok) throw new Error(`Resend respondió ${r.status}: ${await r.text()}`);
+    if (!r.ok) throw Object.assign(new Error(`Resend respondió ${r.status}: ${await r.text()}`), { status: r.status });
     return { enviado: true, via: 'resend' };
   }
   if (transport) {
