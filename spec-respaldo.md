@@ -1,6 +1,6 @@
 # Especificación: copia de seguridad descargable
 
-> **Estado: aprobado (2026-11-30).** Rama `feature/respaldo`. Metodología: Specification Driven Development (spec → plan en [plan-respaldo.md](plan-respaldo.md) → test primero → código).
+> **Estado: implementado (2026-11-30) en la rama `feature/respaldo`, sin publicar.** Verificación en [verificacion-respaldo.md](verificacion-respaldo.md). Metodología: Specification Driven Development (spec → plan en [plan-respaldo.md](plan-respaldo.md) → test primero → código).
 
 ## 1. Objetivo
 

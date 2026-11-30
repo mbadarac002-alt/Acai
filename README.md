@@ -48,6 +48,19 @@ Si el propietario cambia de celular no hay que hacer nada: Telegram está atado 
 
 **Cambiar el mail:** escribir el email nuevo en el panel y guardar. Con el remitente de prueba de Resend (`onboarding@resend.dev`) solo se entrega a la dirección con la que se registró la cuenta de Resend; para otro destinatario hay que registrar la cuenta con ese mail o verificar un dominio propio y actualizar `MAIL_FROM`.
 
+### Copia de seguridad
+
+En **Configuración → Copia de seguridad**, el botón **Descargar copia** baja la base completa (`acai-copia-AAAA-MM-DD-HHMM.db`). Conviene hacerlo una vez por semana y guardar el archivo fuera de Railway, en un lugar privado: tiene datos personales de los clientes. La tarjeta avisa si pasaron más de 7 días.
+
+**Revisar una copia en la PC** (PowerShell, en la carpeta del proyecto). Usar un duplicado del archivo, porque el sistema escribe en la base que abre:
+
+```
+Copy-Item "$HOME\Downloads\acai-copia-AAAA-MM-DD-HHMM.db" data\revision.db
+$env:DB_PATH="data\revision.db"; $env:PORT="3004"; npm start
+```
+
+Los datos se ven en `http://localhost:3004/admin` (usuario y contraseña `admin`, salvo que se hayan definido otros).
+
 ### Reglas
 
 - **Precio:** precio por balde definido en el panel. Cada pedido guarda el precio del momento en que se hizo.
