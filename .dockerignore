@@ -1,0 +1,17 @@
+# Lo que no entra en la imagen: claves, datos de clientes y todo lo que no hace falta para funcionar.
+.env
+.env.*
+**/.env
+data/
+**/*.db*
+.git
+.gitignore
+node_modules/
+test/
+tests-api/
+evaluacion/
+**/__pycache__
+.pytest_cache
+*.md
+Dockerfile
+.dockerignore
