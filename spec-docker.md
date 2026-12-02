@@ -1,6 +1,6 @@
 # Especificación: empaquetado con Docker (INV-10)
 
-> **Estado: aprobado (2026-12-02).** Rama `feature/docker`. Metodología: Specification Driven Development (spec → plan en [plan-docker.md](plan-docker.md) → test primero → código).
+> **Estado: implementado (2026-12-02) en la rama `feature/docker`, sin publicar.** Verificación en [verificacion-docker.md](verificacion-docker.md). Metodología: Specification Driven Development (spec → plan en [plan-docker.md](plan-docker.md) → test primero → código).
 
 ## 1. Objetivo
 

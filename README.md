@@ -220,3 +220,21 @@ Además hay una suite aparte, **pytest**, que prueba la API de punta a punta com
 pip install -r tests-api/requirements.txt
 pytest
 ```
+
+## Docker
+
+La aplicación se puede empaquetar en una imagen (ver [spec-docker.md](spec-docker.md)). Con Docker Desktop abierto, en la carpeta del proyecto (PowerShell):
+
+```
+docker build -t acai:prueba .
+docker run --rm -p 127.0.0.1:3005:3000 -e ADMIN_PASSWORD="elegi-una-clave" -v acai-datos:/app/data acai:prueba
+```
+
+Se abre en `http://localhost:3005` (panel en `/admin`, usuario `admin`). Se detiene con **Ctrl+C**.
+
+- **Contraseña:** el contenedor no arranca sin `ADMIN_PASSWORD` o con `admin`.
+- **Datos:** quedan en el volumen `acai-datos`. Sin `-v`, se pierden al borrar el contenedor.
+- **Claves:** se pasan con `-e` o con `--env-file` (un archivo `.env` que no se sube a git ni entra en la imagen).
+- **Control de salud:** `GET /health`.
+- **Servidor propio (VPS):** falta HTTPS, reinicio automático y copias; no exponerlo a internet sin HTTPS. Para Telegram hay que definir `TELEGRAM_WEBHOOK_URL`.
+- **Railway:** si el `Dockerfile` llega a `master`, Railway construye con él. Antes: `ADMIN_PASSWORD` propia, volumen en `/data` y una copia de seguridad.
