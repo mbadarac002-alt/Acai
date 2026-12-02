@@ -50,6 +50,18 @@ app.get('/admin', requireAdmin, (req, res) => res.sendFile(path.join(__dirname, 
 app.use('/api-docs', requireAdmin, docs.router); // documentación interactiva de la API, solo para el propietario
 app.use('/static', express.static(path.join(__dirname, '..', 'public', 'static')));
 
+// Control de salud para el contenedor o la plataforma: sin contraseña y sin datos.
+const { version } = require('../package.json');
+app.get('/health', (req, res) => {
+  try {
+    db.prepare('SELECT 1').get();
+    res.json({ status: 'ok', service: 'acai', version });
+  } catch (e) {
+    console.error('[health] La base no responde:', e.message);
+    res.status(503).json({ status: 'error', service: 'acai' });
+  }
+});
+
 app.get('/api/precio', (req, res) => {
   const c = getConfig();
   res.json({ precio_balde: c.precio_balde });
@@ -352,8 +364,29 @@ admin.use('/asistente', asistente.router);
 app.use('/api/admin', admin);
 
 const PORT = Number(process.env.PORT || 3000);
+/** Al detener el contenedor: no entran más pedidos, se espera a los avisos en curso (con tope) y se cierra la base. */
+function cerrarOrdenado(servidor) {
+  let cerrando = false;
+  const cerrar = async (senal) => {
+    if (cerrando) return;
+    cerrando = true;
+    console.log(`Recibido ${senal}: cerrando.`);
+    servidor.close();
+    servidor.closeIdleConnections();
+    await Promise.race([avisos.esperar(), new Promise(r => setTimeout(r, 5000))]);
+    db.close();
+    process.exit(0);
+  };
+  for (const senal of ['SIGTERM', 'SIGINT']) process.on(senal, () => cerrar(senal));
+}
+
 if (require.main === module) {
-  app.listen(PORT, () => {
+  // En el contenedor (puede quedar expuesto en un servidor) no se admite la contraseña de fábrica.
+  if (process.env.ACAI_CONTENEDOR && ADMIN_PASSWORD === 'admin') {
+    console.error('No se puede arrancar: definí la variable ADMIN_PASSWORD con una contraseña propia (no "admin").');
+    process.exit(1);
+  }
+  const servidor = app.listen(PORT, () => {
     avisos.marcarInterrumpidos();
     console.log(`Acai pedidos escuchando en http://localhost:${PORT}`);
     console.log(`Panel del propietario: http://localhost:${PORT}/admin (usuario: ${ADMIN_USER})`);
@@ -361,6 +394,7 @@ if (require.main === module) {
       .then(r => console.log(r.registrado ? `[telegram] Asistente conectado: ${r.url}` : `[telegram] Asistente por Telegram desactivado (${r.motivo}).`))
       .catch(e => console.error('[telegram] No se pudo conectar el asistente:', e.message));
   });
+  cerrarOrdenado(servidor);
 }
 
 module.exports = app;
