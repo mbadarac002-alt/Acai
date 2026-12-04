@@ -44,10 +44,25 @@ window.Caja = (function () {
     return v ? { precioEfectivo: v.precio_efectivo, precioTransferencia: v.precio_transferencia } : null;
   }
 
-  const CLAVES = ['k_precios', 'k_ventas_ef', 'k_ventas_tr', 'k_ventas', 'k_esperado', 'k_dif', 'k_utilidad'];
+  const CLAVES = ['k_precios', 'k_ventas_ef', 'k_ventas_tr', 'k_ventas', 'k_esperado', 'k_dif', 'k_utilidad', 'k_devolucion', 'k_utilidad_relativa'];
   function limpiarCalculo() { CLAVES.forEach(k => { el(k).textContent = '—'; }); el('k_dif').className = 'grande'; }
 
+  /** La devolución se muestra en el punto que la admite; si quedó cargada y se cambió de punto, sigue visible para borrarla. */
+  function mostrarDevolucion() {
+    const pv = puntos.find(p => String(p.id) === el('c_pv').value);
+    const admite = !!(pv && pv.admite_devolucion);
+    const cargada = (num('c_devolucion') ?? 0) !== 0;
+    el('c_devolucion_box').hidden = !(admite || cargada);
+    const aviso = el('c_devolucion_aviso');
+    aviso.hidden = admite || !cargada;
+    aviso.textContent = aviso.hidden ? '' : 'Este punto de venta no admite devolución de mercadería: borrá el monto para guardar.';
+    const hay = (num('c_devolucion') ?? 0) > 0;
+    document.querySelectorAll('.k_con_dev').forEach(x => { x.hidden = !hay; });
+    el('k_utilidad_titulo').textContent = hay ? 'Utilidad antes de devoluciones' : 'Utilidad del día';
+  }
+
   function recalcular() {
+    mostrarDevolucion();
     const aviso = el('cierreSinPrecios');
     document.querySelectorAll('#c_tipo label').forEach(l => l.classList.toggle('activo', l.querySelector('input').checked));
     const t = tipo();
@@ -74,6 +89,7 @@ window.Caja = (function () {
     const r = C.calcularCierre({
       fondoInicial: monto('c_fondo'), bowlsEfectivo: bE, bowlsTransferencia: bT, precioEfectivo: p.precioEfectivo,
       precioTransferencia: p.precioTransferencia, gastos: monto('c_gastos'), efectivoContado: monto('c_contado'),
+      devolucion: monto('c_devolucion'), devolucionMedio: el('c_devolucion_medio').value,
     });
     el('k_precios').textContent = `${centavosAPesos(p.precioEfectivo)} efectivo · ${centavosAPesos(p.precioTransferencia)} transf.`;
     el('k_ventas_ef').textContent = centavosAPesos(r.ingresosEfectivo);
@@ -81,6 +97,8 @@ window.Caja = (function () {
     el('k_ventas').textContent = centavosAPesos(r.ventas);
     el('k_esperado').textContent = centavosAPesos(r.efectivoEsperado);
     el('k_utilidad').textContent = centavosAPesos(r.utilidad);
+    el('k_devolucion').textContent = centavosAPesos(r.utilidadRelativa - r.utilidad);
+    el('k_utilidad_relativa').textContent = centavosAPesos(r.utilidadRelativa);
     if (contadoIngresado) {
       el('k_dif').textContent = r.diferencia === 0 ? '$0,00 · coincide'
         : (r.diferencia < 0 ? 'Faltan ' : 'Sobran ') + centavosAPesos(Math.abs(r.diferencia));
@@ -90,7 +108,7 @@ window.Caja = (function () {
   }
 
   function limpiarDatos() {
-    ['c_fondo', 'c_bowls_ef', 'c_bowls_tr', 'c_gastos', 'c_contado', 'c_nota_gastos', 'c_nota_dif', 'c_motivo'].forEach(i => { el(i).value = ''; });
+    ['c_fondo', 'c_bowls_ef', 'c_bowls_tr', 'c_gastos', 'c_contado', 'c_nota_gastos', 'c_nota_dif', 'c_motivo', 'c_devolucion', 'c_devolucion_medio', 'c_devolucion_motivo'].forEach(i => { el(i).value = ''; });
   }
 
   function salirDeCorreccion() {
@@ -120,6 +138,9 @@ window.Caja = (function () {
       el('c_fondo').value = c.fondo_inicial; el('c_bowls_ef').value = c.bowls_efectivo; el('c_bowls_tr').value = c.bowls_transferencia;
       el('c_gastos').value = c.gastos; el('c_contado').value = c.efectivo_contado;
       el('c_nota_gastos').value = c.nota_gastos; el('c_nota_dif').value = c.nota_diferencia;
+      if (c.devolucion > 0) {
+        el('c_devolucion').value = c.devolucion; el('c_devolucion_medio').value = c.devolucion_medio; el('c_devolucion_motivo').value = c.devolucion_motivo;
+      }
     } else el('c_motivo').value = c.motivo;
     recalcular();
     el('cierreTitulo').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -136,6 +157,10 @@ window.Caja = (function () {
         nota_diferencia: el('c_nota_dif_box').hidden ? '' : el('c_nota_dif').value,
       });
     } else body.motivo = el('c_motivo').value;
+    // Se manda aunque no corresponda: el servidor la rechaza y explica que hay que borrarla (no se pierde en silencio).
+    if ((num('c_devolucion') ?? 0) !== 0) {
+      Object.assign(body, { devolucion: el('c_devolucion').value, devolucion_medio: el('c_devolucion_medio').value, devolucion_motivo: el('c_devolucion_motivo').value });
+    }
 
     const era = editando;
     const btn = el('cierreGuardar');
@@ -180,9 +205,16 @@ window.Caja = (function () {
       const dif = tdl('Diferencia', pesosConSigno(c.diferencia), 'num ' + C.claseDiferencia(C.aCentavos(c.diferencia)));
       if (c.nota_diferencia) { const n = document.createElement('div'); n.className = 'nota'; n.textContent = c.nota_diferencia; dif.appendChild(n); dif.classList.add('ancho-texto'); }
       tr.appendChild(dif);
-      tr.appendChild(tdl('Utilidad', d.pesos(c.utilidad_relativa), 'num'));
+      const dev = tdl('Devolución', c.devolucion > 0 ? d.pesos(c.devolucion) : '—', 'num' + (c.devolucion > 0 ? ' ancho-texto' : ' vacio-celda'));
+      const ut = tdl('Utilidad', d.pesos(c.utilidad_relativa), 'num');
+      if (c.devolucion > 0) {
+        const n = document.createElement('div'); n.className = 'nota';
+        n.textContent = `${c.devolucion_medio === 'efectivo' ? 'En efectivo' : 'Por transferencia'}: ${c.devolucion_motivo}`; dev.appendChild(n);
+        const a = document.createElement('div'); a.className = 'nota'; a.textContent = `Antes de devol.: ${d.pesos(c.utilidad_antes_devoluciones)}`; ut.appendChild(a);
+      }
+      tr.append(dev, ut);
     } else {
-      for (let i = 0; i < 7; i++) tr.appendChild(tdl('', '—', 'num vacio-celda'));
+      for (let i = 0; i < 8; i++) tr.appendChild(tdl('', '—', 'num vacio-celda'));
     }
     const acc = document.createElement('td');
     acc.className = 'acciones-fila';
@@ -364,6 +396,10 @@ window.Caja = (function () {
     });
     filaCuenta(dl, 'Ventas totales', d.pesos(p.ventas_totales), { fuerte: true });
     filaCuenta(dl, '− Gastos de los puntos de venta', pesosConSigno(-p.gastos_puntos_venta));
+    if (p.devoluciones > 0) {
+      filaCuenta(dl, 'Utilidad antes de devoluciones', pesosConSigno(p.utilidad_antes_devoluciones), { fuerte: true });
+      filaCuenta(dl, '+ Devoluciones de mercadería', d.pesos(p.devoluciones), { detalle: 'del socio de Chapadmalal; no son ventas' });
+    }
     filaCuenta(dl, 'Utilidad relativa', pesosConSigno(p.utilidad_relativa), { fuerte: true, clase: claseResultado(p.utilidad_relativa), detalle: 'sin gastos generales' });
     filaCuenta(dl, '− Gastos generales', pesosConSigno(-g.total), { detalle: g.total ? `compras de stock ${d.pesos(g.stock)} · gastos corrientes ${d.pesos(g.corrientes)}` : '' });
     g.por_categoria.forEach(c => filaCuenta(dl, c.categoria + (c.tipo === 'stock' ? ' (stock)' : ''), d.pesos(c.monto), { sub: true }));
@@ -385,31 +421,31 @@ window.Caja = (function () {
       if (vacio) { const s = document.createElement('span'); s.className = 'solo-celular nota'; s.textContent = ' · sin movimientos'; eti.appendChild(s); }
       tr.appendChild(eti);
       const num = (et, v, extra) => tdl(et, vacio ? '—' : pesosConSigno(v), 'num' + (vacio ? ' vacio-celda' : '') + (extra ? ' ' + extra : ''));
-      tr.append(num('Ventas totales', p.ventas_totales), num('Gastos puntos de venta', p.gastos_puntos_venta), num('Utilidad relativa', p.utilidad_relativa),
+      tr.append(num('Ventas totales', p.ventas_totales), num('Gastos puntos de venta', p.gastos_puntos_venta), num('Devoluciones', p.devoluciones), num('Utilidad relativa', p.utilidad_relativa),
         num('Gastos generales', p.gastos_generales.total), num('Resultado', p.resultado, claseResultado(p.resultado)));
       tb.appendChild(tr);
     });
   }
 
-  /** Por unidad de negocio: ventas, gastos propios y utilidad relativa. Solo el minorista tiene gastos propios; la suma
+  /** Por unidad de negocio: ventas, gastos propios y utilidad relativa. Solo el minorista tiene gastos propios y devoluciones; la suma
    *  de las tres utilidades es la utilidad relativa total. */
   function pintarUnidades(p) {
     const tb = el('r_unidades'); tb.innerHTML = '';
     const unidades = [
-      ['Mayorista', p.mayorista.total, 0],
-      ['Minorista (puntos de venta)', p.minorista.ventas_total, p.minorista.gastos],
-      ['Delivery', p.delivery.total, 0],
+      ['Mayorista', p.mayorista.total, 0, 0],
+      ['Minorista (puntos de venta)', p.minorista.ventas_total, p.minorista.gastos, p.minorista.devoluciones],
+      ['Delivery', p.delivery.total, 0, 0],
     ];
-    unidades.forEach(([nombre, ventas, gastos]) => {
+    unidades.forEach(([nombre, ventas, gastos, devoluciones]) => {
       const tr = document.createElement('tr');
       tr.append(tdl('Unidad', nombre), tdl('Ventas', d.pesos(ventas), 'num'), tdl('Gastos propios', d.pesos(gastos), 'num'),
-        tdl('Utilidad relativa', pesosConSigno(ventas - gastos), 'num'));
+        tdl('Devoluciones', d.pesos(devoluciones), 'num'), tdl('Utilidad relativa', pesosConSigno(ventas - gastos + devoluciones), 'num'));
       tb.appendChild(tr);
     });
     const tot = document.createElement('tr');
     tot.style.fontWeight = '700';
     tot.append(tdl('Unidad', 'Total'), tdl('Ventas', d.pesos(p.ventas_totales), 'num'), tdl('Gastos propios', d.pesos(p.gastos_puntos_venta), 'num'),
-      tdl('Utilidad relativa', pesosConSigno(p.utilidad_relativa), 'num'));
+      tdl('Devoluciones', d.pesos(p.devoluciones), 'num'), tdl('Utilidad relativa', pesosConSigno(p.utilidad_relativa), 'num'));
     tb.appendChild(tot);
   }
 
@@ -418,7 +454,9 @@ window.Caja = (function () {
     p.minorista.puntos.forEach(x => {
       const tr = document.createElement('tr');
       tr.append(tdl('Punto de venta', x.nombre), tdl('Bowls (ef. + transf.)', `${x.bowls_efectivo} + ${x.bowls_transferencia}`, 'num'),
-        tdl('Ventas', d.pesos(x.ventas_total), 'num'), tdl('Gastos', d.pesos(x.gastos), 'num'), tdl('Utilidad', pesosConSigno(x.utilidad_relativa), 'num'),
+        tdl('Ventas', d.pesos(x.ventas_total), 'num'), tdl('Gastos', d.pesos(x.gastos), 'num'),
+        tdl('Utilidad antes de devol.', pesosConSigno(x.utilidad_antes_devoluciones), 'num'), tdl('Devoluciones', d.pesos(x.devoluciones), 'num'),
+        tdl('Utilidad', pesosConSigno(x.utilidad_relativa), 'num'),
         tdl('Días trabajados', x.dias_trabajados, 'num'), tdl('Días no trabajados', x.dias_no_trabajados, 'num'),
         tdl('Diferencia de caja', pesosConSigno(x.diferencia_caja), 'num ' + C.claseDiferencia(C.aCentavos(x.diferencia_caja))));
       tb.appendChild(tr);

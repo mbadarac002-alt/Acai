@@ -121,7 +121,7 @@ function validarDatosCierre(body, hoy) {
   // Devolución de mercadería: sin monto, el medio y el motivo se ignoran.
   if (!vacio(b.devolucion) && Number(b.devolucion) !== 0) {
     const monto = montoPesos(errores, b.devolucion, 'La devolución de mercadería');
-    if (b.tipo !== 'trabajado') errores.push('La devolución de mercadería solo se carga en un día trabajado: borrala para guardar.');
+    if (b.tipo !== 'trabajado') errores.push('La devolución de mercadería solo se carga en un día trabajado. Para guardar, volvé a «Trabajó» y borrala.');
     else if (monto > 0) {
       datos.devolucion = monto;
       datos.devolucion_medio = texto(b.devolucion_medio);
