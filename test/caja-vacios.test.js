@@ -22,3 +22,8 @@ test('el listado muestra el detalle de los gastos', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'static', 'caja.js'), 'utf8');
   assert.ok(js.includes('n.textContent = c.nota_gastos'));
 });
+
+test('al cambiar un dato del cierre se borra el mensaje anterior, que ya no corresponde', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'static', 'caja.js'), 'utf8');
+  assert.ok(js.includes("el('cierreForm').addEventListener('input', () => { el('cierreMsg').innerHTML = ''; });"));
+});

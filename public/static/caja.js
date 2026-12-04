@@ -555,6 +555,7 @@ window.Caja = (function () {
     el('c_fecha').value = fechaLocal();
     el('cierreForm').addEventListener('submit', guardar);
     el('cierreCancelar').addEventListener('click', cancelarCorreccion);
+    el('cierreForm').addEventListener('input', () => { el('cierreMsg').innerHTML = ''; });
     el('cierreForm').addEventListener('input', recalcular);
     el('cierreForm').addEventListener('change', recalcular);
     document.querySelectorAll('#cajaVistas button').forEach(b => b.addEventListener('click', () => cambiarVista(b.dataset.vista)));
