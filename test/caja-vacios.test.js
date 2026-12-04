@@ -17,3 +17,8 @@ test('el panel lo aplica a fondo, bowls y gastos, y no al efectivo contado', () 
   for (const id of ['c_fondo', 'c_bowls_ef', 'c_bowls_tr', 'c_gastos']) assert.ok(js.includes(`oCero('${id}')`), id);
   assert.ok(!js.includes("oCero('c_contado')"));
 });
+
+test('el listado muestra el detalle de los gastos', () => {
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'static', 'caja.js'), 'utf8');
+  assert.ok(js.includes('n.textContent = c.nota_gastos'));
+});

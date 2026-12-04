@@ -200,7 +200,9 @@ window.Caja = (function () {
     if (c.tipo === 'trabajado') {
       tr.appendChild(tdl('Bowls (efectivo + transf.)', `${c.bowls_efectivo} + ${c.bowls_transferencia}`, 'num'));
       tr.appendChild(tdl('Ventas', d.pesos(c.ventas), 'num'));
-      tr.appendChild(tdl('Gastos', d.pesos(c.gastos), 'num'));
+      const gas = tdl('Gastos', d.pesos(c.gastos), 'num');
+      if (c.nota_gastos) { const n = document.createElement('div'); n.className = 'nota'; n.textContent = c.nota_gastos; gas.appendChild(n); gas.classList.add('ancho-texto'); }
+      tr.appendChild(gas);
       tr.appendChild(tdl('Esperado', d.pesos(c.efectivo_esperado), 'num'));
       tr.appendChild(tdl('Contado', d.pesos(c.efectivo_contado), 'num'));
       const dif = tdl('Diferencia', pesosConSigno(c.diferencia), 'num ' + C.claseDiferencia(C.aCentavos(c.diferencia)));
