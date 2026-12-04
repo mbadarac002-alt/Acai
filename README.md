@@ -220,3 +220,12 @@ Además hay una suite aparte, **pytest**, que prueba la API de punta a punta com
 pip install -r tests-api/requirements.txt
 pytest
 ```
+
+## Devolución de mercadería (Chapadmalal)
+
+El vendedor de Chapadmalal es socio y devuelve su parte de la mercadería. Se carga en el cierre del día (solo Chapadmalal, día trabajado): monto, si fue en efectivo o por transferencia, y el motivo. Ver [spec-devolucion.md](spec-devolucion.md).
+
+- No es una venta. En efectivo suma al efectivo esperado en la caja.
+- **Utilidad antes de devoluciones** = ventas − gastos (la base para repartir con el socio). **Utilidad relativa** = ventas − gastos + devoluciones.
+- Se carga desde el panel, no por el asistente. La compra de la mercadería tiene que estar como gasto general para que el resultado sea real.
+

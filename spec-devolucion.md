@@ -1,6 +1,6 @@
 # Especificación: devolución de mercadería en Chapadmalal
 
-> **Estado: aprobado (2026-12-04)** con las propuestas de este documento. Rama `feature/devolucion-chapadmalal`.
+> **Estado: implementado (2026-12-04)** en la rama `feature/devolucion-chapadmalal`, sin publicar. Verificación en [verificacion-devolucion.md](verificacion-devolucion.md).
 
 ## 1. Por qué
 
