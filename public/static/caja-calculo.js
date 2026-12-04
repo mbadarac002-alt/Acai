@@ -27,6 +27,9 @@
     return { ingresosEfectivo, ingresosTransferencia, efectivoEsperado, diferencia: efectivoContado - efectivoEsperado, ventas, utilidad: ventas - gastos, utilidadRelativa: ventas - gastos + devolucion };
   }
 
+  /** Un casillero vacío vale 0. Si hay algo mal escrito (badInput) se deja vacío para que el servidor lo rechace. */
+  const vacioEsCero = (valor, malEscrito) => (!malEscrito && String(valor).trim() === '' ? '0' : String(valor));
+
   /** Clase de color de la diferencia de caja: cero (ok), faltante o sobrante. */
   function claseDiferencia(centavos) {
     if (centavos === 0) return 'dif-ok';
@@ -82,5 +85,5 @@
     throw new Error('Atajo desconocido: ' + nombre);
   }
 
-  return { aCentavos, precioVigente, calcularCierre, claseDiferencia, resumirGastos, sumarDias, lunesDe, diaCorto, etiquetaPeriodo, rangoPreset };
+  return { aCentavos, precioVigente, calcularCierre, vacioEsCero, claseDiferencia, resumirGastos, sumarDias, lunesDe, diaCorto, etiquetaPeriodo, rangoPreset };
 });

@@ -27,6 +27,7 @@ window.Caja = (function () {
   const tipo = () => document.querySelector('input[name="c_tipo"]:checked').value;
   const num = id => { const v = el(id).value.trim(); return v === '' ? null : Number(v); };
   const monto = id => C.aCentavos(num(id) ?? 0);
+  const oCero = id => C.vacioEsCero(el(id).value, el(id).validity.badInput);
 
   function setTipo(t) {
     document.querySelectorAll('input[name="c_tipo"]').forEach(r => { r.checked = r.value === t; });
@@ -152,8 +153,8 @@ window.Caja = (function () {
     const body = { punto_venta_id: el('c_pv').value, fecha: el('c_fecha').value, tipo: t };
     if (t === 'trabajado') {
       Object.assign(body, {
-        fondo_inicial: el('c_fondo').value, bowls_efectivo: el('c_bowls_ef').value, bowls_transferencia: el('c_bowls_tr').value,
-        gastos: el('c_gastos').value, nota_gastos: el('c_nota_gastos').value, efectivo_contado: el('c_contado').value,
+        fondo_inicial: oCero('c_fondo'), bowls_efectivo: oCero('c_bowls_ef'), bowls_transferencia: oCero('c_bowls_tr'),
+        gastos: oCero('c_gastos'), nota_gastos: el('c_nota_gastos').value, efectivo_contado: el('c_contado').value,
         nota_diferencia: el('c_nota_dif_box').hidden ? '' : el('c_nota_dif').value,
       });
     } else body.motivo = el('c_motivo').value;

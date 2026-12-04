@@ -243,7 +243,7 @@ Además hay **gastos generales** del negocio (compra de baldes de açaí, envase
 
 **RN-C3 Cierre de caja diario (minorista)**
 - Un cierre por **punto de venta y fecha** (único entre los no eliminados). Hay tres tipos, según el campo `tipo`:
-  - **`trabajado`**: datos `fondo_inicial`, `bowls_efectivo`, `bowls_transferencia` (enteros ≥ 0), `gastos` (total del día), `nota_gastos` (opcional, ej. "hielo, nafta"), `efectivo_contado`, `nota_diferencia`. Un día trabajado **sin ventas se informa con ceros** y es un cierre válido.
+  - **`trabajado`**: datos `fondo_inicial`, `bowls_efectivo`, `bowls_transferencia` (enteros ≥ 0), `gastos` (total del día), `nota_gastos` (opcional, ej. "hielo, nafta"), `efectivo_contado`, `nota_diferencia`. Un día trabajado **sin ventas se informa con ceros** y es un cierre válido. En el panel, el fondo, los bowls y los gastos que quedan vacíos valen 0; el efectivo contado es obligatorio.
   - **`no_trabajado`**: solo `motivo`, **obligatorio** (ej. "lluvia", "mal tiempo", "feriado"). Todos los montos quedan en cero y no hay diferencia de caja.
   - **`fin_temporada`**: indica que el punto de venta termina de operar. `motivo` opcional (si falta, se guarda "Fin de temporada"). Montos en cero. Cuenta como día no trabajado y además activa la regla de RN-C7.
 - **Todos los días hay que cargar un cierre por cada punto de venta**, trabaje o no, hasta que se informe el fin de temporada (ver RN-C7).
