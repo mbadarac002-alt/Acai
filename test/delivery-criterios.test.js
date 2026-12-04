@@ -43,7 +43,7 @@ test('cargar y cobrar delivery no cambia los números de mayorista, minorista ni
   const p = await r.json();
   await adm(`/delivery/pedidos/${p.id}`, 'PATCH', { estado: 'cobrado', pago_efectivo: p.total, pago_transferencia: 0 });
   const despues = await resumen();
-  for (const k of Object.keys(antes).filter(k => !['delivery', 'ventas_totales', 'utilidad_relativa', 'resultado'].includes(k))) {
+  for (const k of Object.keys(antes).filter(k => !['delivery', 'ventas_totales', 'utilidad_antes_devoluciones', 'utilidad_relativa', 'resultado'].includes(k))) {
     assert.deepEqual(despues[k], antes[k], k);
   }
   assert.equal(despues.delivery.total, p.total);

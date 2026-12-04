@@ -56,6 +56,9 @@ function calcularCierre({ fondoInicial, bowlsEfectivo, bowlsTransferencia, preci
   };
 }
 
+/** El único punto de venta cuyo vendedor es socio y devuelve su parte de la mercadería. */
+const PUNTO_CON_DEVOLUCION = 'Chapadmalal';
+
 // ---- Resultado (RN-C6) ----
 
 /** Ventas totales, utilidad relativa (sin gastos generales) y resultado (con gastos generales) de un período. */
@@ -174,7 +177,7 @@ function diasSinCierre({ cierres, desde, hasta, hoy }) {
 }
 
 module.exports = {
-  MAX_DIAS_RANGO, AGRUPACIONES,
+  MAX_DIAS_RANGO, AGRUPACIONES, PUNTO_CON_DEVOLUCION,
   aCentavos, aPesos, precioVigente, calcularCierre, calcularResultado,
   fechaValida, validarFecha, validarRango, diasDelRango, lunesDe, semanaDe, periodoDe, periodosDelRango, diasSinCierre,
 };
