@@ -39,10 +39,11 @@ function precioVigente(historial, fecha) {
  * - diferencia = efectivo contado − esperado (negativa = faltante)
  * - utilidad del día = ventas − gastos (no incluye el fondo ni la diferencia)
  */
-function calcularCierre({ fondoInicial, bowlsEfectivo, bowlsTransferencia, precioEfectivo, precioTransferencia, gastos, efectivoContado }) {
+function calcularCierre({ fondoInicial, bowlsEfectivo, bowlsTransferencia, precioEfectivo, precioTransferencia, gastos, efectivoContado, devolucion = 0, devolucionMedio = '' }) {
   const ingresosEfectivo = bowlsEfectivo * precioEfectivo;
   const ingresosTransferencia = bowlsTransferencia * precioTransferencia;
-  const efectivoEsperado = fondoInicial + ingresosEfectivo - gastos;
+  // La devolución de mercadería no es una venta: en efectivo entra en la caja; por transferencia, no.
+  const efectivoEsperado = fondoInicial + ingresosEfectivo + (devolucionMedio === 'efectivo' ? devolucion : 0) - gastos;
   const ventas = ingresosEfectivo + ingresosTransferencia;
   return {
     ingresosEfectivo,
@@ -50,16 +51,17 @@ function calcularCierre({ fondoInicial, bowlsEfectivo, bowlsTransferencia, preci
     efectivoEsperado,
     diferencia: efectivoContado - efectivoEsperado,
     ventas,
-    utilidad: ventas - gastos,
+    utilidad: ventas - gastos, // antes de devoluciones: la base para repartir con el socio
+    utilidadRelativa: ventas - gastos + devolucion,
   };
 }
 
 // ---- Resultado (RN-C6) ----
 
 /** Ventas totales, utilidad relativa (sin gastos generales) y resultado (con gastos generales) de un período. */
-function calcularResultado({ ventasMayorista, ventasMinorista, ventasDelivery = 0, gastosPuntosVenta, gastosGenerales }) {
+function calcularResultado({ ventasMayorista, ventasMinorista, ventasDelivery = 0, gastosPuntosVenta, devoluciones = 0, gastosGenerales }) {
   const ventasTotales = ventasMayorista + ventasMinorista + ventasDelivery;
-  const utilidadRelativa = ventasTotales - gastosPuntosVenta;
+  const utilidadRelativa = ventasTotales - gastosPuntosVenta + devoluciones;
   return { ventasTotales, utilidadRelativa, resultado: utilidadRelativa - gastosGenerales };
 }
 

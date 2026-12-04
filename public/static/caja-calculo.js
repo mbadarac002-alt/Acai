@@ -19,12 +19,12 @@
   }
 
   /** Cierre de un día trabajado. Todo en centavos (los bowls, cantidades enteras). */
-  function calcularCierre({ fondoInicial, bowlsEfectivo, bowlsTransferencia, precioEfectivo, precioTransferencia, gastos, efectivoContado }) {
+  function calcularCierre({ fondoInicial, bowlsEfectivo, bowlsTransferencia, precioEfectivo, precioTransferencia, gastos, efectivoContado, devolucion = 0, devolucionMedio = '' }) {
     const ingresosEfectivo = bowlsEfectivo * precioEfectivo;
     const ingresosTransferencia = bowlsTransferencia * precioTransferencia;
-    const efectivoEsperado = fondoInicial + ingresosEfectivo - gastos;
+    const efectivoEsperado = fondoInicial + ingresosEfectivo + (devolucionMedio === 'efectivo' ? devolucion : 0) - gastos;
     const ventas = ingresosEfectivo + ingresosTransferencia;
-    return { ingresosEfectivo, ingresosTransferencia, efectivoEsperado, diferencia: efectivoContado - efectivoEsperado, ventas, utilidad: ventas - gastos };
+    return { ingresosEfectivo, ingresosTransferencia, efectivoEsperado, diferencia: efectivoContado - efectivoEsperado, ventas, utilidad: ventas - gastos, utilidadRelativa: ventas - gastos + devolucion };
   }
 
   /** Clase de color de la diferencia de caja: cero (ok), faltante o sobrante. */
