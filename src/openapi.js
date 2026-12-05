@@ -183,7 +183,7 @@ module.exports = {
     '/caja/resumen': {
       get: {
         tags: ['Caja · resumen'], summary: 'Resumen de un rango de fechas',
-        description: 'Suma tres unidades: **mayorista** (pedidos cobrados), **minorista** (cierres de los puntos de venta) y **delivery** (pedidos cobrados), todas por fecha de cobro o de cierre.\n\n- `ventas_totales` = mayorista + minorista + delivery\n- `utilidad_relativa` = ventas totales − gastos de los puntos de venta\n- `resultado` = utilidad relativa − gastos generales del período\n\nCon `agrupar` = `dia`, `semana` o `mes` se devuelve un período por cada uno del rango (también los que no tuvieron movimientos). El rango máximo es de 366 días. Además informa los **avisos** de días sin cierre y los días no trabajados.',
+        description: 'Suma tres unidades: **mayorista** (pedidos cobrados), **minorista** (cierres de los puntos de venta) y **delivery** (pedidos cobrados), todas por fecha de cobro o de cierre.\n\n- `ventas_totales` = mayorista + minorista + delivery\n- `utilidad_relativa` = ventas totales − gastos de los puntos de venta + devoluciones de mercadería\n- `resultado` = utilidad relativa − gastos generales del período\n\nCon `agrupar` = `dia`, `semana` o `mes` se devuelve un período por cada uno del rango (también los que no tuvieron movimientos). El rango máximo es de 366 días. Además informa los **avisos** de días sin cierre y los días no trabajados.',
         parameters: [
           consulta('desde', 'Fecha desde (inclusive)', fecha, { required: true, example: '2025-11-01' }),
           consulta('hasta', 'Fecha hasta (inclusive)', fecha, { required: true, example: '2025-11-30' }),
@@ -388,6 +388,9 @@ module.exports = {
           nota_gastos: { type: 'string' }, efectivo_contado: pesos('Efectivo contado al cerrar, incluido el fondo. Solo día trabajado'),
           nota_diferencia: { type: 'string', description: 'Obligatoria si el efectivo contado no coincide con el esperado' },
           motivo: { type: 'string', description: 'Obligatorio si no trabajó; opcional en fin de temporada' },
+          devolucion: pesos('Devolución de mercadería del socio. Opcional; solo Chapadmalal en día trabajado. No es una venta'),
+          devolucion_medio: { type: 'string', enum: ['efectivo', 'transferencia'], description: 'Obligatorio si hay devolución. En efectivo suma al esperado en caja' },
+          devolucion_motivo: { type: 'string', description: 'Obligatorio si hay devolución' },
         },
       },
       Cierre: {
@@ -397,7 +400,9 @@ module.exports = {
           precio_bowl_efectivo: { type: 'number', nullable: true }, precio_bowl_transferencia: { type: 'number', nullable: true },
           ingresos_efectivo: { type: 'number' }, ingresos_transferencia: { type: 'number' }, gastos: { type: 'number' }, nota_gastos: { type: 'string' },
           efectivo_esperado: { type: 'number' }, efectivo_contado: { type: 'number' }, diferencia: { type: 'number', description: 'Contado − esperado (negativa = faltante)' },
-          nota_diferencia: { type: 'string' }, ventas: { type: 'number' }, utilidad_relativa: { type: 'number', description: 'Ventas − gastos del día' },
+          nota_diferencia: { type: 'string' }, ventas: { type: 'number' },
+          devolucion: { type: 'number' }, devolucion_medio: { type: 'string' }, devolucion_motivo: { type: 'string' },
+          utilidad_antes_devoluciones: { type: 'number', description: 'Ventas − gastos del día' }, utilidad_relativa: { type: 'number', description: 'Ventas − gastos del día + devolución' },
           creado_en: { type: 'string' }, actualizado_en: { type: 'string' }, corregido_en: { type: 'string', nullable: true },
           eliminado_en: { type: 'string', nullable: true }, motivo_eliminacion: { type: 'string', nullable: true },
         },
@@ -431,12 +436,14 @@ module.exports = {
             efectivo: { type: 'number' }, transferencia: { type: 'number' }, total: { type: 'number' }, pedidos: { type: 'integer' }, descuentos: { type: 'number' }, cargos: { type: 'number' } } },
           minorista: { type: 'object', properties: {
             bowls_efectivo: { type: 'integer' }, bowls_transferencia: { type: 'integer' }, ventas_efectivo: { type: 'number' }, ventas_transferencia: { type: 'number' },
-            ventas_total: { type: 'number' }, gastos: { type: 'number' }, utilidad_relativa: { type: 'number' },
+            ventas_total: { type: 'number' }, gastos: { type: 'number' }, devoluciones: { type: 'number' }, utilidad_antes_devoluciones: { type: 'number' }, utilidad_relativa: { type: 'number' },
             puntos: { type: 'array', items: { type: 'object', description: 'Lo mismo, por punto de venta, con días trabajados y no trabajados y la diferencia de caja', properties: {
-              punto_venta_id: { type: 'integer' }, nombre: { type: 'string' }, ventas_total: { type: 'number' }, gastos: { type: 'number' }, utilidad_relativa: { type: 'number' },
+              punto_venta_id: { type: 'integer' }, nombre: { type: 'string' }, ventas_total: { type: 'number' }, gastos: { type: 'number' }, devoluciones: { type: 'number' }, utilidad_antes_devoluciones: { type: 'number' }, utilidad_relativa: { type: 'number' },
               dias_trabajados: { type: 'integer' }, dias_no_trabajados: { type: 'integer' }, diferencia_caja: { type: 'number' } } } } } },
           ventas_totales: { type: 'number', description: 'Mayorista + minorista + delivery' }, gastos_puntos_venta: { type: 'number' },
-          utilidad_relativa: { type: 'number', description: 'Ventas totales − gastos de los puntos de venta' },
+          utilidad_antes_devoluciones: { type: 'number', description: 'Ventas totales − gastos de los puntos de venta' },
+          devoluciones: { type: 'number', description: 'Devoluciones de mercadería de los cierres del período (no son ventas)' },
+          utilidad_relativa: { type: 'number', description: 'Ventas totales − gastos de los puntos de venta + devoluciones' },
           gastos_generales: { type: 'object', properties: { corrientes: { type: 'number' }, stock: { type: 'number' }, total: { type: 'number' },
             por_categoria: { type: 'array', items: { type: 'object', properties: { categoria: { type: 'string' }, tipo: { type: 'string' }, monto: { type: 'number' } } } } } },
           resultado: { type: 'number', description: 'Utilidad relativa − gastos generales' },

@@ -54,6 +54,7 @@ window.Inicio = (() => {
     const caja = nodo('div');
     const g = nodo('div', 'stats');
     g.append(dato(d.pesos(t.ventas), 'Ventas'), dato(d.pesos(t.gastos), 'Gastos de los puntos de venta'),
+      ...(t.devoluciones ? [dato(d.pesos(t.devoluciones), 'Devoluciones de mercadería')] : []),
       dato(pesosConSigno(t.utilidad), 'Utilidad', claseSigno(t.utilidad)),
       dato(t.diasSinCierre, t.diasSinCierre === 1 ? 'Día sin cierre' : 'Días sin cierre', t.diasSinCierre ? 'dif-falta' : ''));
     caja.appendChild(g);

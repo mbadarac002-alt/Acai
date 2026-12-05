@@ -28,7 +28,7 @@ function crearHerramientasCarga({ simularCierre, simularGasto, simularPedido, pr
   const definiciones = [
     {
       name: 'proponer_cierre',
-      description: 'Prepara (NO guarda) el cierre diario de un punto de venta, para que la propietaria lo confirme. Pedí los datos que falten antes de llamar; no inventes montos. En un día "trabajado" hacen falta bowls vendidos y el efectivo contado; si no coincide con el esperado, hace falta la nota de la diferencia.',
+      description: 'Prepara (NO guarda) el cierre diario de un punto de venta, para que la propietaria lo confirme. Pedí los datos que falten antes de llamar; no inventes montos. En un día "trabajado" hacen falta bowls vendidos y el efectivo contado; si no coincide con el esperado, hace falta la nota de la diferencia. La devolución de mercadería de Chapadmalal NO se carga acá: si el día la tiene, indicá que ese cierre se carga desde el panel.',
       input_schema: { type: 'object', properties: {
         punto_venta_id: { type: 'integer', description: 'Id del punto de venta (ver la lista en las instrucciones).' },
         fecha: fecha('Día del cierre.'),

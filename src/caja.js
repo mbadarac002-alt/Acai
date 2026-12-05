@@ -3,7 +3,7 @@ const express = require('express');
 const { db } = require('./db');
 const { ahoraLocal } = require('./reglas');
 const { simula } = require('./simular');
-const { aCentavos, aPesos, precioVigente, calcularCierre, calcularResultado, fechaValida, validarFecha, validarRango, periodosDelRango, diasSinCierre, AGRUPACIONES } = require('./caja-reglas');
+const { aCentavos, aPesos, precioVigente, calcularCierre, calcularResultado, PUNTO_CON_DEVOLUCION, fechaValida, validarFecha, validarRango, periodosDelRango, diasSinCierre, AGRUPACIONES } = require('./caja-reglas');
 
 // ---------- Precios del bowl (RN-C2) ----------
 
@@ -100,7 +100,8 @@ function validarDatosCierre(body, hoy) {
   if (errFecha) errores.push(errFecha);
   if (!TIPOS_CIERRE.includes(b.tipo)) errores.push('El tipo de cierre debe ser: trabajado, no_trabajado o fin_temporada.');
 
-  const datos = { punto_venta_id, fecha: b.fecha, tipo: b.tipo, motivo: '', fondo: 0, bowlsE: 0, bowlsT: 0, gastos: 0, nota_gastos: '', contado: 0, nota_diferencia: '' };
+  const datos = { punto_venta_id, fecha: b.fecha, tipo: b.tipo, motivo: '', fondo: 0, bowlsE: 0, bowlsT: 0, gastos: 0, nota_gastos: '', contado: 0, nota_diferencia: '',
+    devolucion: 0, devolucion_medio: '', devolucion_motivo: '' };
   const texto = v => String(v ?? '').trim();
   if (b.tipo === 'trabajado') {
     datos.fondo = montoPesos(errores, b.fondo_inicial, 'El fondo inicial');
@@ -116,6 +117,19 @@ function validarDatosCierre(body, hoy) {
   } else if (b.tipo === 'fin_temporada') {
     datos.motivo = texto(b.motivo) || 'Fin de temporada';
   }
+
+  // Devolución de mercadería: sin monto, el medio y el motivo se ignoran.
+  if (!vacio(b.devolucion) && Number(b.devolucion) !== 0) {
+    const monto = montoPesos(errores, b.devolucion, 'La devolución de mercadería');
+    if (b.tipo !== 'trabajado') errores.push('La devolución de mercadería solo se carga en un día trabajado. Para guardar, volvé a «Trabajó» y borrala.');
+    else if (monto > 0) {
+      datos.devolucion = monto;
+      datos.devolucion_medio = texto(b.devolucion_medio);
+      datos.devolucion_motivo = texto(b.devolucion_motivo);
+      if (!['efectivo', 'transferencia'].includes(datos.devolucion_medio)) errores.push('Indicá el medio de pago de la devolución: efectivo o transferencia.');
+      if (!datos.devolucion_motivo) errores.push('Escribí el motivo de la devolución.');
+    }
+  }
   return { errores, datos };
 }
 
@@ -128,12 +142,14 @@ function armarFilaCierre(datos, precio) {
     tipo: datos.tipo, motivo: datos.motivo, fondo_inicial: 0, bowls_efectivo: 0, bowls_transferencia: 0,
     precio_bowl_efectivo: null, precio_bowl_transferencia: null, ingresos_efectivo: 0, ingresos_transferencia: 0,
     gastos: 0, nota_gastos: '', efectivo_esperado: 0, efectivo_contado: 0, diferencia: 0, nota_diferencia: '',
+    devolucion: 0, devolucion_medio: '', devolucion_motivo: '',
   };
   if (datos.tipo !== 'trabajado') return { errores: [], fila };
   const c = calcularCierre({
     fondoInicial: datos.fondo, bowlsEfectivo: datos.bowlsE, bowlsTransferencia: datos.bowlsT,
     precioEfectivo: precio.precio_efectivo, precioTransferencia: precio.precio_transferencia,
     gastos: datos.gastos, efectivoContado: datos.contado,
+    devolucion: datos.devolucion, devolucionMedio: datos.devolucion_medio,
   });
   if (c.diferencia !== 0 && !datos.nota_diferencia) {
     const signo = c.diferencia < 0 ? 'faltante' : 'sobrante';
@@ -145,15 +161,20 @@ function armarFilaCierre(datos, precio) {
     ingresos_efectivo: c.ingresosEfectivo, ingresos_transferencia: c.ingresosTransferencia,
     gastos: datos.gastos, nota_gastos: datos.nota_gastos, efectivo_esperado: c.efectivoEsperado,
     efectivo_contado: datos.contado, diferencia: c.diferencia, nota_diferencia: datos.nota_diferencia,
+    devolucion: datos.devolucion, devolucion_medio: datos.devolucion_medio, devolucion_motivo: datos.devolucion_motivo,
   });
   return { errores: [], fila };
 }
+
+/** Mensaje de error si el cierre trae devolución en un punto de venta que no la admite; null si está bien. */
+const errorDevolucion = (datos, pv) => (datos.devolucion > 0 && pv.nombre !== PUNTO_CON_DEVOLUCION
+  ? `La devolución de mercadería es solo de ${PUNTO_CON_DEVOLUCION}: borrala para guardar en ${pv.nombre}.` : null);
 
 const pesosTexto = centavos => '$' + aPesos(centavos).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ahoraTexto = () => { const a = ahoraLocal(); return `${a.fecha} ${a.hora}`; };
 const opcional = c => (c === null ? null : aPesos(c));
 
-/** Un cierre tal como lo devuelve la API: montos en pesos y los totales calculados (ventas y utilidad relativa). */
+/** Un cierre tal como lo devuelve la API: montos en pesos y los totales calculados (ventas y utilidades). */
 function cierreParaApi(f) {
   const ventas = f.ingresos_efectivo + f.ingresos_transferencia;
   return {
@@ -163,7 +184,8 @@ function cierreParaApi(f) {
     ingresos_efectivo: aPesos(f.ingresos_efectivo), ingresos_transferencia: aPesos(f.ingresos_transferencia),
     gastos: aPesos(f.gastos), nota_gastos: f.nota_gastos, efectivo_esperado: aPesos(f.efectivo_esperado),
     efectivo_contado: aPesos(f.efectivo_contado), diferencia: aPesos(f.diferencia), nota_diferencia: f.nota_diferencia,
-    ventas: aPesos(ventas), utilidad_relativa: aPesos(ventas - f.gastos),
+    devolucion: aPesos(f.devolucion), devolucion_medio: f.devolucion_medio, devolucion_motivo: f.devolucion_motivo,
+    ventas: aPesos(ventas), utilidad_antes_devoluciones: aPesos(ventas - f.gastos), utilidad_relativa: aPesos(ventas - f.gastos + f.devolucion),
     creado_en: f.creado_en, actualizado_en: f.actualizado_en, corregido_en: f.corregido_en,
     eliminado_en: f.eliminado_en, motivo_eliminacion: f.motivo_eliminacion,
   };
@@ -217,6 +239,8 @@ function procesarCierre(body, simular) {
   if (!pv) return { status: 404, cuerpo: { errores: ['No se encontró el punto de venta, o está inactivo.'] } };
   const existente = db.prepare('SELECT id FROM cierres_caja WHERE punto_venta_id = ? AND fecha = ? AND eliminado_en IS NULL').get(datos.punto_venta_id, datos.fecha);
   if (existente) return { status: 409, cuerpo: { errores: [MSG_DUPLICADO] } };
+  const noAdmite = errorDevolucion(datos, pv);
+  if (noAdmite) return { status: 400, cuerpo: { errores: [noAdmite] } };
 
   const precio = datos.tipo === 'trabajado' ? precioVigente(historialPreciosCentavos(), datos.fecha) : null;
   if (datos.tipo === 'trabajado' && !precio) return { status: 409, cuerpo: { errores: [MSG_SIN_PRECIO] } };
@@ -234,11 +258,13 @@ function procesarCierre(body, simular) {
     id = Number(db.prepare(`
       INSERT INTO cierres_caja (punto_venta_id, fecha, tipo, motivo, fondo_inicial, bowls_efectivo, bowls_transferencia,
         precio_bowl_efectivo, precio_bowl_transferencia, ingresos_efectivo, ingresos_transferencia, gastos, nota_gastos,
-        efectivo_esperado, efectivo_contado, diferencia, nota_diferencia, creado_en, actualizado_en)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        efectivo_esperado, efectivo_contado, diferencia, nota_diferencia, devolucion, devolucion_medio, devolucion_motivo,
+        creado_en, actualizado_en)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(datos.punto_venta_id, datos.fecha, f.tipo, f.motivo, f.fondo_inicial, f.bowls_efectivo, f.bowls_transferencia,
       f.precio_bowl_efectivo, f.precio_bowl_transferencia, f.ingresos_efectivo, f.ingresos_transferencia, f.gastos, f.nota_gastos,
-      f.efectivo_esperado, f.efectivo_contado, f.diferencia, f.nota_diferencia, ahora, ahora).lastInsertRowid);
+      f.efectivo_esperado, f.efectivo_contado, f.diferencia, f.nota_diferencia,
+      f.devolucion, f.devolucion_medio, f.devolucion_motivo, ahora, ahora).lastInsertRowid);
   } catch (e) {
     if (/UNIQUE/.test(String(e.message))) return { status: 409, cuerpo: { errores: [MSG_DUPLICADO] } }; // carga simultánea
     throw e;
@@ -261,10 +287,12 @@ router.put('/cierres/:id', (req, res) => {
   const { errores, datos } = validarDatosCierre(req.body, ahoraLocal().fecha);
   if (errores.length) return res.status(400).json({ errores });
 
-  const pv = db.prepare('SELECT id FROM puntos_venta WHERE id = ? AND activo = 1').get(datos.punto_venta_id);
+  const pv = db.prepare('SELECT id, nombre FROM puntos_venta WHERE id = ? AND activo = 1').get(datos.punto_venta_id);
   if (!pv) return res.status(404).json({ errores: ['No se encontró el punto de venta, o está inactivo.'] });
   const otro = db.prepare('SELECT id FROM cierres_caja WHERE punto_venta_id = ? AND fecha = ? AND eliminado_en IS NULL AND id <> ?').get(datos.punto_venta_id, datos.fecha, actual.id);
   if (otro) return res.status(409).json({ errores: [MSG_DUPLICADO] });
+  const noAdmite = errorDevolucion(datos, pv);
+  if (noAdmite) return res.status(400).json({ errores: [noAdmite] });
 
   // Se conservan los precios que el cierre ya tenía, salvo que cambie la fecha o que antes no tuviera (no trabajado).
   let precio = null;
@@ -285,11 +313,12 @@ router.put('/cierres/:id', (req, res) => {
       UPDATE cierres_caja SET punto_venta_id = ?, fecha = ?, tipo = ?, motivo = ?, fondo_inicial = ?, bowls_efectivo = ?,
         bowls_transferencia = ?, precio_bowl_efectivo = ?, precio_bowl_transferencia = ?, ingresos_efectivo = ?,
         ingresos_transferencia = ?, gastos = ?, nota_gastos = ?, efectivo_esperado = ?, efectivo_contado = ?, diferencia = ?,
-        nota_diferencia = ?, actualizado_en = ?, corregido_en = ?
+        nota_diferencia = ?, devolucion = ?, devolucion_medio = ?, devolucion_motivo = ?, actualizado_en = ?, corregido_en = ?
       WHERE id = ?
     `).run(datos.punto_venta_id, datos.fecha, f.tipo, f.motivo, f.fondo_inicial, f.bowls_efectivo, f.bowls_transferencia,
       f.precio_bowl_efectivo, f.precio_bowl_transferencia, f.ingresos_efectivo, f.ingresos_transferencia, f.gastos, f.nota_gastos,
-      f.efectivo_esperado, f.efectivo_contado, f.diferencia, f.nota_diferencia, ahora, ahora, actual.id);
+      f.efectivo_esperado, f.efectivo_contado, f.diferencia, f.nota_diferencia,
+      f.devolucion, f.devolucion_medio, f.devolucion_motivo, ahora, ahora, actual.id);
   } catch (e) {
     if (/UNIQUE/.test(String(e.message))) return res.status(409).json({ errores: [MSG_DUPLICADO] });
     throw e;
@@ -446,15 +475,15 @@ function resumenDePeriodo({ periodo, desde, hasta }) {
   `).get(desde, hasta) };
 
   const cierres = db.prepare(`
-    SELECT punto_venta_id, tipo, bowls_efectivo, bowls_transferencia, ingresos_efectivo, ingresos_transferencia, gastos, diferencia
+    SELECT punto_venta_id, tipo, bowls_efectivo, bowls_transferencia, ingresos_efectivo, ingresos_transferencia, gastos, diferencia, devolucion
     FROM cierres_caja WHERE eliminado_en IS NULL AND fecha BETWEEN ? AND ?
   `).all(desde, hasta);
   const puntos = db.prepare('SELECT id, nombre FROM puntos_venta WHERE activo = 1 ORDER BY id').all().map(pv => {
-    const x = { bowlsE: 0, bowlsT: 0, ventasE: 0, ventasT: 0, gastos: 0, diferencia: 0, trabajados: 0, noTrabajados: 0 };
+    const x = { bowlsE: 0, bowlsT: 0, ventasE: 0, ventasT: 0, gastos: 0, devoluciones: 0, diferencia: 0, trabajados: 0, noTrabajados: 0 };
     for (const c of cierres.filter(c => c.punto_venta_id === pv.id)) {
       if (c.tipo === 'trabajado') {
         x.trabajados++; x.bowlsE += c.bowls_efectivo; x.bowlsT += c.bowls_transferencia;
-        x.ventasE += c.ingresos_efectivo; x.ventasT += c.ingresos_transferencia; x.gastos += c.gastos; x.diferencia += c.diferencia;
+        x.ventasE += c.ingresos_efectivo; x.ventasT += c.ingresos_transferencia; x.gastos += c.gastos; x.diferencia += c.diferencia; x.devoluciones += c.devolucion;
       } else x.noTrabajados++;
     }
     return { pv, x };
@@ -462,7 +491,7 @@ function resumenDePeriodo({ periodo, desde, hasta }) {
   const suma = campo => puntos.reduce((s, { x }) => s + x[campo], 0);
   const minorista = {
     bowls_efectivo: suma('bowlsE'), bowls_transferencia: suma('bowlsT'),
-    ventas_efectivo: suma('ventasE'), ventas_transferencia: suma('ventasT'), gastos: suma('gastos'),
+    ventas_efectivo: suma('ventasE'), ventas_transferencia: suma('ventasT'), gastos: suma('gastos'), devoluciones: suma('devoluciones'),
   };
   minorista.ventas_total = minorista.ventas_efectivo + minorista.ventas_transferencia;
 
@@ -477,7 +506,7 @@ function resumenDePeriodo({ periodo, desde, hasta }) {
   const gastosGenerales = generales.corrientes + generales.stock;
 
   const mayoristaTotal = mayEfectivo + mayTransferencia;
-  const r = calcularResultado({ ventasMayorista: mayoristaTotal, ventasMinorista: minorista.ventas_total, ventasDelivery: del.total, gastosPuntosVenta: minorista.gastos, gastosGenerales });
+  const r = calcularResultado({ ventasMayorista: mayoristaTotal, ventasMinorista: minorista.ventas_total, ventasDelivery: del.total, gastosPuntosVenta: minorista.gastos, devoluciones: minorista.devoluciones, gastosGenerales });
 
   return {
     periodo, desde, hasta,
@@ -490,16 +519,22 @@ function resumenDePeriodo({ periodo, desde, hasta }) {
       bowls_efectivo: minorista.bowls_efectivo, bowls_transferencia: minorista.bowls_transferencia,
       ventas_efectivo: aPesos(minorista.ventas_efectivo), ventas_transferencia: aPesos(minorista.ventas_transferencia),
       ventas_total: aPesos(minorista.ventas_total), gastos: aPesos(minorista.gastos),
-      utilidad_relativa: aPesos(minorista.ventas_total - minorista.gastos),
+      devoluciones: aPesos(minorista.devoluciones),
+      utilidad_antes_devoluciones: aPesos(minorista.ventas_total - minorista.gastos),
+      utilidad_relativa: aPesos(minorista.ventas_total - minorista.gastos + minorista.devoluciones),
       puntos: puntos.map(({ pv, x }) => ({
         punto_venta_id: pv.id, nombre: pv.nombre, bowls_efectivo: x.bowlsE, bowls_transferencia: x.bowlsT,
         ventas_efectivo: aPesos(x.ventasE), ventas_transferencia: aPesos(x.ventasT), ventas_total: aPesos(x.ventasE + x.ventasT),
-        gastos: aPesos(x.gastos), utilidad_relativa: aPesos(x.ventasE + x.ventasT - x.gastos),
+        gastos: aPesos(x.gastos), devoluciones: aPesos(x.devoluciones),
+        utilidad_antes_devoluciones: aPesos(x.ventasE + x.ventasT - x.gastos),
+        utilidad_relativa: aPesos(x.ventasE + x.ventasT - x.gastos + x.devoluciones),
         dias_trabajados: x.trabajados, dias_no_trabajados: x.noTrabajados, diferencia_caja: aPesos(x.diferencia),
       })),
     },
     ventas_totales: aPesos(r.ventasTotales),
     gastos_puntos_venta: aPesos(minorista.gastos),
+    utilidad_antes_devoluciones: aPesos(r.ventasTotales - minorista.gastos),
+    devoluciones: aPesos(minorista.devoluciones),
     utilidad_relativa: aPesos(r.utilidadRelativa),
     gastos_generales: {
       corrientes: aPesos(generales.corrientes), stock: aPesos(generales.stock), total: aPesos(gastosGenerales),
@@ -551,7 +586,7 @@ router.get('/resumen', (req, res) => {
 });
 
 function listarPuntosVenta(req, res) {
-  res.json(db.prepare('SELECT id, nombre, activo FROM puntos_venta ORDER BY id').all().map(p => ({ ...p })));
+  res.json(db.prepare('SELECT id, nombre, activo FROM puntos_venta ORDER BY id').all().map(p => ({ ...p, admite_devolucion: p.nombre === PUNTO_CON_DEVOLUCION })));
 }
 
 router.get('/precios', (req, res) => {

@@ -30,12 +30,12 @@ function crearHerramientasLectura({ resumenCaja, listarCierres, listarGastos, li
   const definiciones = [
     {
       name: 'resumen_caja',
-      description: 'Resumen del negocio en un rango de fechas: ventas por unidad (mayorista, delivery, carros), gastos, utilidad y días sin cierre. Usalo para "cuánto vendimos", "cuánto ganamos", etc. Los montos están en pesos.',
+      description: 'Resumen del negocio en un rango de fechas: ventas por unidad (mayorista, delivery, carros), gastos, utilidad, devoluciones de mercadería del socio de Chapadmalal (no son ventas; el reparto con el socio se calcula sobre la utilidad antes de devoluciones) y días sin cierre. Usalo para "cuánto vendimos", "cuánto ganamos", etc. Los montos están en pesos.',
       input_schema: { type: 'object', properties: { desde: fecha('Primer día.'), hasta: fecha('Último día.'), agrupar: { type: 'string', enum: ['total', 'dia', 'semana', 'mes'], description: 'Cómo agrupar los períodos (por defecto, todo el rango junto).' } }, required: ['desde', 'hasta'] },
     },
     {
       name: 'listar_cierres',
-      description: 'Cierres diarios de caja de los puntos de venta (carros): ventas, gastos, efectivo esperado y contado, diferencia.',
+      description: 'Cierres diarios de caja de los puntos de venta (carros): ventas, gastos, efectivo esperado y contado, diferencia y devolución de mercadería (solo Chapadmalal).',
       input_schema: { type: 'object', properties: { desde: fecha('Primer día.'), hasta: fecha('Último día.'), punto_venta_id: { type: 'integer', description: '1 = Miramar 1, 2 = Miramar 2, 3 = Chapadmalal.' } } },
     },
     {
@@ -81,6 +81,8 @@ function crearHerramientasLectura({ resumenCaja, listarCierres, listarGastos, li
       return { cantidad, truncado, cierres: filas.map(c => ({
         id: c.id, punto_venta: c.punto_venta, fecha: c.fecha, tipo: c.tipo, motivo: recorte(c.motivo), ventas: c.ventas, gastos: c.gastos,
         efectivo_esperado: c.efectivo_esperado, efectivo_contado: c.efectivo_contado, diferencia: c.diferencia, nota_diferencia: recorte(c.nota_diferencia),
+        devolucion: c.devolucion, devolucion_medio: c.devolucion_medio, devolucion_motivo: recorte(c.devolucion_motivo),
+        utilidad_antes_devoluciones: c.utilidad_antes_devoluciones, utilidad_relativa: c.utilidad_relativa,
       })) };
     },
     listar_gastos: (e) => {
