@@ -9,13 +9,13 @@ const horaLocal = (iso) => { const a = ahoraLocal(new Date(iso)); return `${a.fe
 
 // Campos que acepta cada carga: todo lo demás que mande el modelo se descarta.
 const CAMPOS = {
-  cierre: ['punto_venta_id', 'fecha', 'tipo', 'motivo', 'fondo_inicial', 'bowls_efectivo', 'bowls_transferencia', 'gastos', 'nota_gastos', 'efectivo_contado', 'nota_diferencia'],
+  cierre: ['punto_venta_id', 'fecha', 'tipo', 'motivo', 'fondo_inicial', 'bowls_efectivo', 'bowls_transferencia', 'gastos', 'nota_gastos', 'efectivo_contado', 'nota_diferencia', 'devolucion', 'devolucion_medio', 'devolucion_motivo'],
   gasto: ['fecha', 'monto', 'categoria_id', 'nota'],
   delivery: ['dni', 'nombre', 'direccion', 'telefono', 'potes_medio', 'potes_kilo', 'fecha_entrega', 'observaciones', 'ajuste_tipo', 'ajuste_monto', 'ajuste_motivo'],
 };
 // Lo que se muestra a la propietaria para que lo compare antes de confirmar.
 const RESUMEN = {
-  cierre: ['punto_venta', 'fecha', 'tipo', 'motivo', 'bowls_efectivo', 'bowls_transferencia', 'ingresos_efectivo', 'ingresos_transferencia', 'fondo_inicial', 'gastos', 'efectivo_esperado', 'efectivo_contado', 'diferencia', 'nota_diferencia', 'ventas'],
+  cierre: ['punto_venta', 'fecha', 'tipo', 'motivo', 'bowls_efectivo', 'bowls_transferencia', 'ingresos_efectivo', 'ingresos_transferencia', 'fondo_inicial', 'gastos', 'efectivo_esperado', 'efectivo_contado', 'diferencia', 'nota_diferencia', 'ventas', 'devolucion', 'devolucion_medio', 'devolucion_motivo', 'utilidad_antes_devoluciones', 'utilidad_relativa'],
   gasto: ['fecha', 'monto', 'categoria', 'tipo', 'nota'],
   delivery: ['nombre', 'dni', 'potes_medio', 'potes_kilo', 'subtotal', 'ajuste_tipo', 'ajuste_monto', 'ajuste_motivo', 'total', 'fecha_entrega', 'cliente_nuevo', 'observaciones'],
 };
@@ -28,7 +28,7 @@ function crearHerramientasCarga({ simularCierre, simularGasto, simularPedido, pr
   const definiciones = [
     {
       name: 'proponer_cierre',
-      description: 'Prepara (NO guarda) el cierre diario de un punto de venta, para que la propietaria lo confirme. Pedí los datos que falten antes de llamar; no inventes montos. En un día "trabajado" hacen falta bowls vendidos y el efectivo contado; si no coincide con el esperado, hace falta la nota de la diferencia. La devolución de mercadería de Chapadmalal NO se carga acá: si el día la tiene, indicá que ese cierre se carga desde el panel.',
+      description: 'Prepara (NO guarda) el cierre diario de un punto de venta, para que la propietaria lo confirme. Pedí los datos que falten antes de llamar; no inventes montos. En un día "trabajado" hacen falta bowls vendidos y el efectivo contado; si no coincide con el esperado, hace falta la nota de la diferencia. Chapadmalal puede traer una devolución de mercadería del socio (monto, medio de pago y motivo): no es una venta.',
       input_schema: { type: 'object', properties: {
         punto_venta_id: { type: 'integer', description: 'Id del punto de venta (ver la lista en las instrucciones).' },
         fecha: fecha('Día del cierre.'),
@@ -41,6 +41,9 @@ function crearHerramientasCarga({ simularCierre, simularGasto, simularPedido, pr
         nota_gastos: { type: 'string' },
         efectivo_contado: num('Efectivo contado al cerrar, en pesos.'),
         nota_diferencia: { type: 'string', description: 'Explicación si el efectivo contado no coincide con el esperado.' },
+        devolucion: num('Solo Chapadmalal: devolución de mercadería que entregó el socio, en pesos. Omitir si no hubo.'),
+        devolucion_medio: { type: 'string', enum: ['efectivo', 'transferencia'], description: 'Cómo entregó la devolución. En efectivo está incluida en el efectivo contado.' },
+        devolucion_motivo: { type: 'string', description: 'Motivo de la devolución.' },
       }, required: ['punto_venta_id', 'fecha', 'tipo'] },
     },
     {

@@ -33,6 +33,11 @@
         const d = Number(r.diferencia) || 0;
         l.push(['Diferencia', d === 0 ? 'Sin diferencia' : d < 0 ? `${pesos(d)} (faltante)` : `${pesos(d)} (sobrante)`]);
         if (tieneTexto(r.nota_diferencia)) l.push(['Nota de la diferencia', r.nota_diferencia]);
+        if (Number(r.devolucion) > 0) {
+          const medio = r.devolucion_medio === 'efectivo' ? 'en efectivo' : 'por transferencia';
+          l.push(['Devolución de mercadería', `${pesos(r.devolucion)} ${medio}: ${r.devolucion_motivo}`],
+            ['Utilidad antes de devoluciones', pesos(r.utilidad_antes_devoluciones)], ['Utilidad relativa', pesos(r.utilidad_relativa)]);
+        }
       } else if (tieneTexto(r.motivo)) l.push(['Motivo', r.motivo]);
     } else if (tipo === 'delivery') {
       l.push(['Cliente', `${r.nombre ?? ''} (DNI ${r.dni ?? ''})${r.cliente_nuevo ? ' · cliente nuevo' : ''}`]);

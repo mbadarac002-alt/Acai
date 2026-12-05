@@ -54,7 +54,15 @@ La mitad para repartir se calcula sobre **$90.000**. Si se calculara sobre $110.
 
 - Llevar la cuenta de cuánto debe todavía el socio.
 - Calcular el reparto (el 50 % de Chapadmalal o el 30 % del negocio).
-- Cargar la devolución **a través del asistente** o de la plantilla de Telegram: se carga desde el panel.
+
+
+## 6 bis. Plantilla del vendedor y asistente (agregado el 2026-12-05)
+
+La propietaria manda la plantilla al vendedor por WhatsApp, él la completa y ella **copia y pega** la respuesta en el asistente (Telegram o panel).
+
+- La plantilla tiene un renglón **Devolución** (monto, efectivo o transferencia, y motivo), que se llena solo en Chapadmalal. Vacío significa que no hubo.
+- Si la devolución es en efectivo, va **incluida en el efectivo contado**.
+- La propuesta muestra la devolución y las dos utilidades; se guarda solo al tocar **Confirmar**.
 
 ## 7. Criterios de aceptación
 

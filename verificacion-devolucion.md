@@ -22,3 +22,12 @@ Dos pruebas comparaban listas exactas de campos y se les sumaron los nuevos (`ut
 
 - El asistente con la IA real (no puede cargar la devolución; solo la informa).
 - La actualización sobre la base de producción: **descargar una copia de seguridad antes de publicar**.
+
+## Plantilla del vendedor y asistente (2026-12-05, rama `feature/devolucion-telegram`)
+
+| Criterio | Resultado | Dónde se prueba |
+|---|---|---|
+| La propuesta muestra la devolución y las dos utilidades, y se guarda al confirmar | Cumple | `test/devolucion-telegram.test.js` (sin IA real) |
+| Monto sin medio de pago, o en otro carro: se explica | Cumple | ídem |
+| La plantilla tiene el renglón de la devolución | Cumple | `test/telegram-webhook.test.js` |
+| La IA real lee bien el mensaje pegado | **Sin probar** | caso nuevo en `evaluacion/evaluar.js` (usa la clave de la propietaria) |
