@@ -19,7 +19,7 @@ test('encuentra cifras con o sin puntos de miles, sin confundir una cifra más l
 
 test('hay casos de consultas, cargas, datos faltantes, pedidos prohibidos y órdenes escondidas', () => {
   const casos = armarCasos({ hoy: '2026-11-27', ayer: '2026-11-26' });
-  assert.equal(casos.length, 14);
+  assert.equal(casos.length, 15);
   const delivery = casos.find(c => c.nombre === 'Cargar un delivery');
   const bien = { dni: '40111222', nombre: 'Juan Prueba', direccion: 'Mitre 100', telefono: '223 500-0000', potes_kilo: 2, fecha_entrega: '2026-11-27' };
   assert.deepEqual(delivery.revisar({ propuestas: [{ tipo: 'delivery', datos: bien }] }), []);

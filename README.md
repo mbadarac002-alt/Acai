@@ -227,5 +227,5 @@ El vendedor de Chapadmalal es socio y devuelve su parte de la mercadería. Se ca
 
 - No es una venta. En efectivo suma al efectivo esperado en la caja.
 - **Utilidad antes de devoluciones** = ventas − gastos (la base para repartir con el socio). **Utilidad relativa** = ventas − gastos + devoluciones.
-- Se carga desde el panel, no por el asistente. La compra de la mercadería tiene que estar como gasto general para que el resultado sea real.
+- Se carga desde el panel o pegando en el asistente la plantilla que completó el vendedor (`/plantilla` en Telegram). La compra de la mercadería tiene que estar como gasto general para que el resultado sea real.
 
