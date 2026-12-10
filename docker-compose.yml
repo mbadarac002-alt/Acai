@@ -1,0 +1,48 @@
+# Açaí con Docker Compose (spec-ia-compose, INV-11).
+#   docker compose up                    -> solo la aplicación (el asistente usa Claude)
+#   docker compose --profile local up    -> suma Ollama (modelo local, sin internet)
+# Antes de usarlo: copiá .env.example a .env y completá ADMIN_PASSWORD (y ANTHROPIC_API_KEY si usás Claude).
+# Los modelos de Ollama se descargan una sola vez, con internet:
+#   docker compose exec ollama ollama pull qwen2.5:3b
+# "docker compose down" conserva los datos y los modelos; "docker compose down -v" los BORRA.
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "3000"
+    ports:
+      - "${PUERTO_ACAI:-3000}:3000"
+    volumes:
+      - acai_datos:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [local]
+    restart: unless-stopped
+    # Sin "ports": no se publica al exterior; la aplicación lo alcanza por la red de Compose (http://ollama:11434).
+    expose:
+      - "11434"
+    volumes:
+      - ollama_modelos:/root/.ollama
+    healthcheck:
+      # La imagen no trae curl: "ollama list" responde solo si el servidor está andando.
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  acai_datos:
+  ollama_modelos:
