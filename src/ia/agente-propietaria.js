@@ -58,6 +58,8 @@ const ordenar = (v) => (Array.isArray(v) ? v.map(ordenar)
 const firmaDe = (llamada) => JSON.stringify([llamada.nombre, ordenar(llamada.entrada)]);
 
 function crearAgentePropietaria({ ia, herramientas, uso, propuestas, auditoria = null, ahora = () => new Date(), catalogos = () => ({}) }) {
+  // Qué motor de IA atiende (proveedor y modelo): se anota en la auditoría y en el uso de cada ejecución.
+  const motor = { proveedor: ia.proveedor || '', modelo: ia.modelo || '' };
   const conCargas = herramientas.definiciones.some(d => d.name.startsWith('proponer_'));
   const ultimaPregunta = (mensajes) => {
     const m = [...mensajes].reverse().find(x => x.role === 'user' && typeof x.content === 'string');
@@ -73,7 +75,7 @@ function crearAgentePropietaria({ ia, herramientas, uso, propuestas, auditoria =
       return await atender({ mensajes, canal }, ejecucion);
     } finally {
       try {
-        auditoria?.registrar({ origen: canal, mensaje: protegerTexto(ultimaPregunta(mensajes), ejecucion.herramientas), latenciaMs: Date.now() - inicio, ...ejecucion });
+        auditoria?.registrar({ origen: canal, mensaje: protegerTexto(ultimaPregunta(mensajes), ejecucion.herramientas), latenciaMs: Date.now() - inicio, ...ejecucion, ...motor });
       } catch (e) { console.error('[asistente] No se pudo guardar la auditoría:', e.message); }
     }
   }
@@ -98,7 +100,7 @@ function crearAgentePropietaria({ ia, herramientas, uso, propuestas, auditoria =
       for (let vuelta = 0; vuelta < MAX_VUELTAS; vuelta++) {
         ejecucion.pasos++;
         const r = await ia.responder({ system: instrucciones(fechaDe(ahora), conCargas, conCargas ? catalogos() : {}), mensajes: historial, herramientas: herramientas.definiciones, maxTokens: MAX_TOKENS });
-        uso.registrar({ canal, uso: r.uso });
+        uso.registrar({ canal, uso: r.uso, ...motor });
         if (!r.llamadasHerramientas.length) {
           terminar('ok');
           propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'ok', detalle: detalle() });

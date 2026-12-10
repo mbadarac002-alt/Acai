@@ -2,6 +2,7 @@
 // El tope protege el gasto: al llegar, el asistente se desactiva sin afectar el resto de la aplicación.
 // Cada mensaje al modelo queda registrado en la tabla ia_uso (canal, tokens y momento).
 const { ahoraLocal } = require('../reglas');
+const { agregarColumnasFaltantes } = require('./columnas');
 
 const TOPE_TOKENS_MES = 500000;    // entrada + salida; se ajusta con IA_TOPE_TOKENS_MES al ver el costo real
 const MAX_MENSAJES_HORA = 60;      // se ajusta con IA_MAX_MENSAJES_HORA
@@ -36,6 +37,8 @@ function crearControlUso(db, { topeTokensMes, maxMensajesHora, avisoPct = AVISO_
     CREATE INDEX IF NOT EXISTS idx_ia_uso_mes ON ia_uso(mes);
     CREATE INDEX IF NOT EXISTS idx_ia_uso_momento ON ia_uso(momento);
   `);
+  // Bases anteriores a INV-11: se agregan las columnas del motor; las filas viejas quedan sin ese dato.
+  agregarColumnasFaltantes(db, 'ia_uso', { proveedor: "TEXT NOT NULL DEFAULT ''", modelo: "TEXT NOT NULL DEFAULT ''" });
   const mesActual = () => ahoraLocal(ahora()).fecha.slice(0, 7);
 
   function resumen() {
@@ -60,9 +63,9 @@ function crearControlUso(db, { topeTokensMes, maxMensajesHora, avisoPct = AVISO_
   }
 
   /** Después de llamar al modelo: guarda los tokens usados (aunque falten datos, el mensaje se cuenta). */
-  function registrar({ canal, uso }) {
-    db.prepare('INSERT INTO ia_uso (momento, mes, canal, tokens_entrada, tokens_salida) VALUES (?, ?, ?, ?, ?)')
-      .run(ahora().getTime(), mesActual(), canal || 'panel', tokensValidos(uso?.entrada), tokensValidos(uso?.salida));
+  function registrar({ canal, uso, proveedor = '', modelo = '' }) {
+    db.prepare('INSERT INTO ia_uso (momento, mes, canal, tokens_entrada, tokens_salida, proveedor, modelo) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(ahora().getTime(), mesActual(), canal || 'panel', tokensValidos(uso?.entrada), tokensValidos(uso?.salida), String(proveedor ?? '').slice(0, 50), String(modelo ?? '').slice(0, 100));
   }
 
   return { verificar, registrar, resumen };

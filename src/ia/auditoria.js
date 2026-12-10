@@ -1,7 +1,9 @@
 // Auditoría de las ejecuciones del asistente de la propietaria (spec 10, INV-09): una fila por mensaje, con las
 // herramientas usadas, los pasos, la duración y cómo terminó. No guarda parámetros ni resultados, protege los datos de
-// contacto del texto y borra lo que tiene más de 90 días.
+// contacto del texto y borra lo que tiene más de 90 días. Desde INV-11 anota también el proveedor y el modelo de IA que
+// atendió cada ejecución (por ejemplo ollama/qwen2.5:3b), para auditar qué motor tomó cada decisión.
 const { ahoraLocal } = require('../reglas');
+const { agregarColumnasFaltantes } = require('./columnas');
 
 const DIAS_CONSERVACION = 90;
 const MAX_TEXTO = 200;
@@ -36,22 +38,24 @@ function crearAuditoria(db, { ahora = () => new Date() } = {}) {
     );
     CREATE INDEX IF NOT EXISTS idx_audit_logs_momento ON audit_logs(momento);
   `);
+  // Bases anteriores a INV-11: se agregan las columnas del motor; las filas viejas quedan sin ese dato.
+  agregarColumnasFaltantes(db, 'audit_logs', { proveedor: "TEXT NOT NULL DEFAULT ''", modelo: "TEXT NOT NULL DEFAULT ''" });
   const borrarViejos = () => db.prepare('DELETE FROM audit_logs WHERE momento < ?').run(ahora().getTime() - DIAS_CONSERVACION * 24 * 60 * 60 * 1000);
 
   /** mensaje: ya protegido con protegerTexto (se vuelve a aplicar por las dudas). */
-  function registrar({ origen, mensaje = '', herramientas = [], pasos = 0, latenciaMs = 0, estado, motivo = '' }) {
+  function registrar({ origen, mensaje = '', herramientas = [], pasos = 0, latenciaMs = 0, estado, motivo = '', proveedor = '', modelo = '' }) {
     borrarViejos();
     const nombres = herramientas.map(h => String(h).slice(0, 50));
     const texto = mensaje === SIN_TEXTO ? SIN_TEXTO : protegerTexto(mensaje, nombres);
-    db.prepare('INSERT INTO audit_logs (momento, origen, mensaje, herramientas, pasos, latencia_ms, estado, motivo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(ahora().getTime(), origen, texto, JSON.stringify(nombres), pasos, Math.max(0, Math.round(latenciaMs)), estado, motivo);
+    db.prepare('INSERT INTO audit_logs (momento, origen, mensaje, herramientas, pasos, latencia_ms, estado, motivo, proveedor, modelo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(ahora().getTime(), origen, texto, JSON.stringify(nombres), pasos, Math.max(0, Math.round(latenciaMs)), estado, motivo, String(proveedor ?? '').slice(0, 50), String(modelo ?? '').slice(0, 100));
   }
 
   function listar({ limite = 20 } = {}) {
     borrarViejos();
     return db.prepare('SELECT * FROM audit_logs ORDER BY momento DESC, id DESC LIMIT ?').all(limite).map((f) => {
       const a = ahoraLocal(new Date(f.momento));
-      return { ...f, momento: `${a.fecha} ${a.hora}`, herramientas: JSON.parse(f.herramientas) };
+      return { ...f, momento: `${a.fecha} ${a.hora}`, herramientas: JSON.parse(f.herramientas), motor: f.proveedor && f.modelo ? `${f.proveedor}/${f.modelo}` : '' };
     });
   }
 
