@@ -93,8 +93,17 @@
     const estado = ESTADOS_EJECUCION[a.estado] || String(a.estado ?? '');
     return [textoCanal(a.origen), `${a.pasos} ${a.pasos === 1 ? 'paso' : 'pasos'}`,
       `${(Number(a.latencia_ms) / 1000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} s`,
-      a.motivo ? `${estado} (${MOTIVOS[a.motivo] || a.motivo})` : estado];
+      a.motivo ? `${estado} (${MOTIVOS[a.motivo] || a.motivo})` : estado,
+      a.motor || '—'];   // motor: 'proveedor/modelo' (vacío en ejecuciones anteriores a INV-11)
   }
 
-  return { filaAuditoria, lineasResumen, tituloDe, estadoDe, historialParaEnviar, textoActividad, textoCanal };
+  const NOMBRES_MOTOR = { anthropic: 'Claude', ollama: 'Local, sin internet', simulado: 'Simulado' };
+  /** Con qué motor responde el asistente, para mostrarlo en la pestaña. */
+  function etiquetaMotor(e) {
+    if (!e || !e.proveedor) return '';
+    const nombre = NOMBRES_MOTOR[e.proveedor] || e.proveedor;
+    return e.modelo ? `${nombre} (${e.modelo})` : nombre;
+  }
+
+  return { filaAuditoria, etiquetaMotor, lineasResumen, tituloDe, estadoDe, historialParaEnviar, textoActividad, textoCanal };
 });

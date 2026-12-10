@@ -59,7 +59,7 @@ const conversar = ({ mensajes, canal }) => armarAgente().conversar({ mensajes, c
 const router = express.Router();
 
 router.get('/estado', (req, res) => {
-  res.json({ configurado: Boolean(modelo), modelo: modelo ? modelo.modelo : null, uso: uso.resumen() });
+  res.json({ configurado: Boolean(modelo), proveedor: modelo ? modelo.proveedor || null : null, modelo: modelo ? modelo.modelo : null, uso: uso.resumen() });
 });
 
 router.post('/mensaje', async (req, res, next) => {

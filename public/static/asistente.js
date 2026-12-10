@@ -98,7 +98,10 @@ window.Asistente = (() => {
       el('asEnviar').disabled = enviando || !e.configurado;
       if (!e.configurado) { caja.textContent = 'El asistente todavía no está configurado (falta la clave de la IA). El resto del panel funciona igual.'; caja.className = 'msg error'; return; }
       caja.className = 'hint';
-      caja.textContent = `Uso de este mes: ${e.uso.porcentaje}% del tope.` + (e.uso.aviso ? ' Te estás acercando al límite.' : '');
+      const motor = A.etiquetaMotor(e);
+      caja.textContent = (motor ? `Motor: ${motor}. ` : '') + (e.proveedor === 'ollama'
+        ? 'Modelo local: no consume el tope de gasto.'
+        : `Uso de este mes: ${e.uso.porcentaje}% del tope.` + (e.uso.aviso ? ' Te estás acercando al límite.' : ''));
     } catch (errs) { caja.className = 'hint'; caja.textContent = ''; }
   }
 
