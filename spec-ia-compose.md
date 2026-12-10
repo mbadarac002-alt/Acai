@@ -38,7 +38,7 @@ Equivalencias con los nombres de la clase:
 **Control de uso y trazabilidad**
 
 8. El límite de mensajes por hora se mantiene con cualquier proveedor. El **tope mensual de tokens aplica solo a `anthropic`** (es el que cuesta plata); con Ollama el uso se registra pero no bloquea. **[confirmar]**
-9. **Extensión de INV-09:** cada ejecución en `audit_logs`, y cada fila de `ia_uso`, guarda el **proveedor y el modelo** que la atendió (por ejemplo `ollama/qwen2.5:7b` o `anthropic/claude-haiku-5-5`). Las bases anteriores se migran conservando sus datos (las filas viejas quedan sin ese dato).
+9. **Extensión de INV-09:** cada ejecución en `audit_logs`, y cada fila de `ia_uso`, guarda el **proveedor y el modelo** que la atendió (por ejemplo `ollama/qwen2.5:3b` o `anthropic/claude-haiku-5-5`). Las bases anteriores se migran conservando sus datos (las filas viejas quedan sin ese dato).
 10. El panel muestra qué motor está respondiendo: `GET /api/admin/asistente/estado` agrega el proveedor a lo que ya informa, y la pestaña Asistente lo muestra en una etiqueta discreta.
 11. **`GET /health` no cambia:** es público y, por INV-10 (punto 5), no muestra configuración, así que **no** incluye proveedor ni modelo. **[confirmar: la clase lo ponía ahí]**
 
