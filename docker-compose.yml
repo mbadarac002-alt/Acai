@@ -33,6 +33,9 @@ services:
     # Sin "ports": no se publica al exterior; la aplicación lo alcanza por la red de Compose (http://ollama:11434).
     expose:
       - "11434"
+    environment:
+      # Ollama descarga el modelo de la memoria a los 5 minutos sin uso y volver a cargarlo tarda minutos sin placa de video.
+      OLLAMA_KEEP_ALIVE: "${OLLAMA_KEEP_ALIVE:-24h}"
     volumes:
       - ollama_modelos:/root/.ollama
     healthcheck:

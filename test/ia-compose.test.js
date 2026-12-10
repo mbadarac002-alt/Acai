@@ -60,6 +60,10 @@ test('el healthcheck de ollama no usa curl (la imagen no lo trae) y reinicia sal
   assert.match(servicio('app'), /restart: unless-stopped/);
 });
 
+test('ollama mantiene el modelo cargado en memoria (si no, cada consulta tras 5 minutos de pausa tarda como la primera)', () => {
+  assert.match(servicio('ollama'), /^    environment:\n      OLLAMA_KEEP_ALIVE: "\$\{OLLAMA_KEEP_ALIVE:-24h\}"$/m);
+});
+
 test('el compose no contiene claves, contraseñas ni direcciones de internet con secretos', () => {
   const c = compose();
   assert.doesNotMatch(c, /sk-ant-|\bre_[A-Za-z0-9_]{10,}|\d{8,10}:[A-Za-z0-9_-]{35}/);
