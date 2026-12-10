@@ -43,23 +43,26 @@ function crearControlUso(db, { topeTokensMes, maxMensajesHora, avisoPct = AVISO_
 
   function resumen() {
     const mes = mesActual();
-    const m = db.prepare('SELECT COUNT(*) AS mensajes, COALESCE(SUM(tokens_entrada),0) AS e, COALESCE(SUM(tokens_salida),0) AS s FROM ia_uso WHERE mes = ?').get(mes);
+    // El tope cuida el gasto: los tokens del modelo local (ollama) no cuestan y se informan aparte.
+    const m = db.prepare("SELECT COUNT(*) AS mensajes, COALESCE(SUM(tokens_entrada),0) AS e, COALESCE(SUM(tokens_salida),0) AS s FROM ia_uso WHERE mes = ? AND proveedor <> 'ollama'").get(mes);
+    const l = db.prepare("SELECT COALESCE(SUM(tokens_entrada + tokens_salida),0) AS t, COUNT(*) AS n FROM ia_uso WHERE mes = ? AND proveedor = 'ollama'").get(mes);
     const ultimaHora = db.prepare('SELECT COUNT(*) AS n FROM ia_uso WHERE momento > ?').get(ahora().getTime() - HORA_MS).n;
     const tokens = Number(m.e) + Number(m.s);
     const porcentaje = Math.floor((tokens / topeTokensMes) * 100);
     return {
-      mes, tokensEntrada: Number(m.e), tokensSalida: Number(m.s), tokens, mensajes: Number(m.mensajes),
+      mes, tokensEntrada: Number(m.e), tokensSalida: Number(m.s), tokens, mensajes: Number(m.mensajes) + Number(l.n), tokensLocales: Number(l.t),
       tope: topeTokensMes, porcentaje, aviso: porcentaje >= avisoPct,
       mensajesUltimaHora: Number(ultimaHora), maxMensajesHora,
     };
   }
 
-  /** Antes de llamar al modelo: { ok: true, aviso, porcentaje } o { ok: false, motivo }. */
-  function verificar() {
+  /** Antes de llamar al modelo: { ok: true, aviso, porcentaje } o { ok: false, motivo }. El tope mensual no aplica a ollama; el límite por hora, a todos. */
+  function verificar({ proveedor = '' } = {}) {
     const r = resumen();
-    if (r.tokens >= topeTokensMes) return { ok: false, motivo: 'tope_mensual', porcentaje: r.porcentaje };
+    const local = proveedor === 'ollama';
+    if (!local && r.tokens >= topeTokensMes) return { ok: false, motivo: 'tope_mensual', porcentaje: r.porcentaje };
     if (r.mensajesUltimaHora >= maxMensajesHora) return { ok: false, motivo: 'limite_horario', porcentaje: r.porcentaje };
-    return { ok: true, aviso: r.aviso, porcentaje: r.porcentaje };
+    return { ok: true, aviso: local ? false : r.aviso, porcentaje: r.porcentaje };
   }
 
   /** Después de llamar al modelo: guarda los tokens usados (aunque falten datos, el mensaje se cuenta). */

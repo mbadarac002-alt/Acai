@@ -85,7 +85,7 @@ function crearAgentePropietaria({ ia, herramientas, uso, propuestas, auditoria =
     // Texto protegido para el registro de actividad: depende de las herramientas usadas hasta ese momento.
     const detalle = () => protegerTexto(pregunta, ejecucion.herramientas);
     const terminar = (estado, motivo = '') => Object.assign(ejecucion, { estado, motivo });
-    const permiso = uso.verificar();
+    const permiso = uso.verificar({ proveedor: motor.proveedor });
     if (!permiso.ok) {
       terminar('error', permiso.motivo);
       propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'error', detalle: `Bloqueada (${permiso.motivo}): ${detalle()}` });

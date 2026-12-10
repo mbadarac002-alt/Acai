@@ -31,7 +31,7 @@ test('sin uso: se puede consultar y no hay aviso', () => {
   const v = u.verificar();
   assert.equal(v.ok, true);
   assert.equal(v.aviso, false);
-  assert.deepEqual(u.resumen(), { mes: '2026-11', tokensEntrada: 0, tokensSalida: 0, tokens: 0, mensajes: 0, tope: 1000, porcentaje: 0, aviso: false, mensajesUltimaHora: 0, maxMensajesHora: 5 });
+  assert.deepEqual(u.resumen(), { mes: '2026-11', tokensEntrada: 0, tokensSalida: 0, tokens: 0, mensajes: 0, tokensLocales: 0, tope: 1000, porcentaje: 0, aviso: false, mensajesUltimaHora: 0, maxMensajesHora: 5 });
 });
 
 test('registrar suma tokens y mensajes del mes', () => {
