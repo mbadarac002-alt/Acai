@@ -160,6 +160,8 @@ El archivo con la descripción de las funciones es `src/openapi.js` (también di
 | `TELEGRAM_WEBHOOK_SECRET` | Activa el asistente por Telegram: clave inventada por quien administra, de 16 a 256 letras, números, `_` o `-` | — |
 | `TELEGRAM_WEBHOOK_URL` | Dirección pública del servidor para Telegram (en Railway no hace falta: usa `RAILWAY_PUBLIC_DOMAIN`) | — |
 | `ANTHROPIC_API_KEY` | Clave de la API de Claude para el asistente de la propietaria. Sin ella queda desactivado | — |
+| `IA_PROVEEDOR` | Motor del asistente: `anthropic` (Claude) u `ollama` (modelo local, experimental). Un valor inválido deja el asistente sin configurar | `anthropic` |
+| `OLLAMA_URL`, `OLLAMA_MODELO`, `OLLAMA_TIMEOUT_MS` | Solo con `IA_PROVEEDOR=ollama`: dirección de Ollama, modelo y espera máxima en milisegundos | `http://ollama:11434/v1` (en contenedor) o `http://localhost:11434/v1`, `qwen2.5:3b`, `180000` |
 | `IA_MODELO`, `IA_TIMEOUT_MS` | Modelo de IA y tiempo máximo de espera en milisegundos | `claude-haiku-5-5`, `30000` |
 | `IA_TOPE_TOKENS_MES`, `IA_MAX_MENSAJES_HORA` | Tope mensual de tokens de la IA (entrada + salida; avisa al 80%) y mensajes por hora | `500000`, `60` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE` | Servidor de correo SMTP (alternativa a Resend) | — |
@@ -237,6 +239,23 @@ Se abre en `http://localhost:3005` (panel en `/admin`, usuario `admin`). Se deti
 - **Claves:** se pasan con `-e` o con `--env-file` (un archivo `.env` que no se sube a git ni entra en la imagen).
 - **Control de salud:** `GET /health`.
 - **Servidor propio (VPS):** falta HTTPS, reinicio automático y copias; no exponerlo a internet sin HTTPS. Para Telegram hay que definir `TELEGRAM_WEBHOOK_URL`.
+### Docker Compose y modelo local (Ollama)
+
+`docker-compose.yml` levanta la app y, de forma opcional, Ollama (ver [spec-ia-compose.md](spec-ia-compose.md) y [verificacion-ia-compose.md](verificacion-ia-compose.md)). Copiá `.env.example` a `.env` y completá `ADMIN_PASSWORD` (y `ANTHROPIC_API_KEY` si usás Claude).
+
+```
+docker compose up -d                  # solo la app, con Claude
+docker compose --profile local up -d  # suma Ollama (modelo local)
+docker compose exec ollama ollama pull qwen2.5:3b   # una sola vez, con internet (unos 2 GB)
+```
+
+- **Cambiar de motor:** solo `IA_PROVEEDOR` en el `.env`, y volver a correr `docker compose up -d`. El panel muestra el motor en la pestaña Asistente y la auditoría lo registra en cada ejecución.
+- **Datos y modelos:** viven en los volúmenes `acai_datos` y `ollama_modelos`. `docker compose down` los conserva; `down -v` los **borra**.
+- **El modelo local es experimental.** Sin placa de video tarda de 10 a 90 s por respuesta (la primera tras arrancar, unos 3 minutos) y a veces elige mal la herramienta o da cifras incorrectas. Con Claude responde en 1 a 4 s. Para el uso real, Claude.
+- **Sin internet:** con Ollama el asistente responde sin conexión (probado). Claude necesita internet.
+- **Tope de gasto:** el tope mensual de tokens cuenta solo a Claude; el límite de mensajes por hora aplica a los dos.
+- **Ollama no publica su puerto:** solo la app lo alcanza por la red de Compose.
+
 - **Railway:** si el `Dockerfile` llega a `master`, Railway construye con él. Antes: `ADMIN_PASSWORD` propia, volumen en `/data` y una copia de seguridad.
 
 ## Devolución de mercadería (Chapadmalal)

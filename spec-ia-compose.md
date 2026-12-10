@@ -1,6 +1,6 @@
 # Especificación: proveedor de IA intercambiable y Docker Compose (INV-11)
 
-> **Estado: BORRADOR, pendiente de revisión. Nada de esto está implementado.** Rama `feature/ia-compose`, que sale de `feature/docker` y **no se publica**. Metodología: Specification Driven Development (spec → plan en `plan-ia-compose.md` → test primero → código).
+> **Estado: IMPLEMENTADO y verificado (ver [verificacion-ia-compose.md](verificacion-ia-compose.md)).** Rama `feature/ia-compose`, que sale de `feature/docker` y **no se publica**. Metodología: Specification Driven Development (spec → plan en `plan-ia-compose.md` → test primero → código).
 
 ## 1. Objetivo
 
