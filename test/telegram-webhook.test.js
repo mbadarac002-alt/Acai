@@ -259,7 +259,7 @@ test('/plantilla envía el formato del cierre para los vendedores, sin llamar a 
   await mandar(mensaje('/plantilla'));
   assert.equal(ia.llamadas.length, 0);
   assert.equal(textos().length, 1);
-  for (const campo of ['Cargar cierre', 'Punto de venta:', 'Fecha:', 'Fondo inicial:', 'Bowls en efectivo:', 'Bowls por transferencia:', 'Gastos (y en qué):', 'Efectivo contado:', 'Observaciones:']) {
+  for (const campo of ['Cargar cierre', 'Punto de venta:', 'Fecha:', 'Fondo inicial:', 'Bowls en efectivo:', 'Bowls por transferencia:', 'Gastos (y en qué):', 'Devolución (solo Chapadmalal', 'Efectivo contado:', 'Observaciones:']) {
     assert.ok(textos()[0].text.includes(campo), campo);
   }
 });

@@ -244,6 +244,15 @@
               </div></div>
 
             <div id="c_trabajado">
+              <div id="c_devolucion_box" hidden>
+                <div class="aviso" id="c_devolucion_aviso" hidden></div>
+                <div class="grid">
+                  <div class="field"><label for="c_devolucion">Devolución de mercadería ($) <span class="hint">lo que entrega el socio; no es una venta</span></label><input id="c_devolucion" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
+                  <div class="field"><label for="c_devolucion_medio">¿Cómo la entregó?</label>
+                    <select id="c_devolucion_medio"><option value="">Elegí…</option><option value="efectivo">En efectivo (entra en la caja)</option><option value="transferencia">Por transferencia</option></select></div>
+                </div>
+                <div class="field"><label for="c_devolucion_motivo">Motivo de la devolución</label><input id="c_devolucion_motivo" autocomplete="off" placeholder="Ej.: 50 % de mercadería y envases"></div>
+              </div>
               <div class="grid">
                 <div class="field"><label for="c_fondo">Fondo inicial ($) <span class="hint">para vueltos</span></label><input id="c_fondo" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
                 <div class="field"><label for="c_bowls_ef">Bowls vendidos en efectivo</label><input id="c_bowls_ef" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
@@ -259,9 +268,11 @@
                   <dt>Ventas en efectivo</dt><dd id="k_ventas_ef">—</dd>
                   <dt>Ventas por transferencia</dt><dd id="k_ventas_tr">—</dd>
                   <dt>Ventas del día</dt><dd class="grande" id="k_ventas">—</dd>
-                  <dt>Efectivo esperado en caja <span class="hint">fondo + efectivo − gastos</span></dt><dd id="k_esperado">—</dd>
+                  <dt>Efectivo esperado en caja <span class="hint">fondo + efectivo + devolución en efectivo − gastos</span></dt><dd id="k_esperado">—</dd>
                   <dt>Diferencia <span class="hint">contado − esperado</span></dt><dd class="grande" id="k_dif">—</dd>
-                  <dt>Utilidad del día <span class="hint">ventas − gastos</span></dt><dd class="grande" id="k_utilidad">—</dd>
+                  <dt><span id="k_utilidad_titulo">Utilidad del día</span> <span class="hint">ventas − gastos</span></dt><dd class="grande" id="k_utilidad">—</dd>
+                  <dt class="k_con_dev" hidden>Devolución de mercadería</dt><dd class="k_con_dev" id="k_devolucion" hidden>—</dd>
+                  <dt class="k_con_dev" hidden>Utilidad relativa <span class="hint">con la devolución</span></dt><dd class="grande k_con_dev" id="k_utilidad_relativa" hidden>—</dd>
                 </dl>
               </div>
               <div class="field" id="c_nota_dif_box" hidden><label for="c_nota_dif">Explicá la diferencia <span class="hint">obligatorio: el efectivo contado no coincide con el esperado</span></label><input id="c_nota_dif" autocomplete="off"></div>
@@ -292,7 +303,7 @@
             <div id="cierresFiltrosMsg"></div>
           </form>
           <div class="tabla-wrap"><table class="tarjetas">
-            <thead><tr><th>Fecha</th><th>Punto de venta</th><th>Día</th><th class="num">Bowls (ef. + transf.)</th><th class="num">Ventas</th><th class="num">Gastos</th><th class="num">Esperado</th><th class="num">Contado</th><th class="num">Diferencia</th><th class="num">Utilidad</th><th></th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Punto de venta</th><th>Día</th><th class="num">Bowls (ef. + transf.)</th><th class="num">Ventas</th><th class="num">Gastos</th><th class="num">Esperado</th><th class="num">Contado</th><th class="num">Diferencia</th><th class="num">Devolución</th><th class="num">Utilidad</th><th></th></tr></thead>
             <tbody id="cierres"></tbody>
           </table></div>
           <p class="vacio" id="cierresVacio" hidden>No hay cierres con esos filtros.</p>
@@ -377,7 +388,7 @@
           <section class="card" id="r_periodos_card" hidden>
             <h2 id="r_periodos_titulo"></h2>
             <div class="tabla-wrap"><table class="tarjetas">
-              <thead><tr><th>Período</th><th class="num">Ventas totales</th><th class="num">Gastos puntos de venta</th><th class="num">Utilidad relativa</th><th class="num">Gastos generales</th><th class="num">Resultado</th></tr></thead>
+              <thead><tr><th>Período</th><th class="num">Ventas totales</th><th class="num">Gastos puntos de venta</th><th class="num">Devoluciones</th><th class="num">Utilidad relativa</th><th class="num">Gastos generales</th><th class="num">Resultado</th></tr></thead>
               <tbody id="r_periodos"></tbody>
             </table></div>
           </section>
@@ -385,7 +396,7 @@
           <section class="card">
             <h2>Por unidad de negocio</h2>
             <div class="tabla-wrap"><table class="tarjetas">
-              <thead><tr><th>Unidad</th><th class="num">Ventas</th><th class="num">Gastos propios</th><th class="num">Utilidad relativa</th></tr></thead>
+              <thead><tr><th>Unidad</th><th class="num">Ventas</th><th class="num">Gastos propios</th><th class="num">Devoluciones</th><th class="num">Utilidad relativa</th></tr></thead>
               <tbody id="r_unidades"></tbody>
             </table></div>
             <p class="hint">Hoy solo el minorista tiene gastos propios (los de sus puntos de venta). Los gastos generales no se reparten entre unidades. La suma de las tres utilidades es la utilidad relativa total.</p>
@@ -394,7 +405,7 @@
           <section class="card">
             <h2>Por punto de venta</h2>
             <div class="tabla-wrap"><table class="tarjetas">
-              <thead><tr><th>Punto de venta</th><th class="num">Bowls (ef. + transf.)</th><th class="num">Ventas</th><th class="num">Gastos</th><th class="num">Utilidad</th><th class="num">Días trabajados</th><th class="num">Días no trabajados</th><th class="num">Diferencia de caja</th></tr></thead>
+              <thead><tr><th>Punto de venta</th><th class="num">Bowls (ef. + transf.)</th><th class="num">Ventas</th><th class="num">Gastos</th><th class="num">Utilidad antes de devol.</th><th class="num">Devoluciones</th><th class="num">Utilidad</th><th class="num">Días trabajados</th><th class="num">Días no trabajados</th><th class="num">Diferencia de caja</th></tr></thead>
               <tbody id="r_puntos"></tbody>
             </table></div>
           </section>

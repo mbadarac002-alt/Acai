@@ -65,7 +65,7 @@ test('cierre: la utilidad no incluye el fondo inicial ni la diferencia de caja',
 });
 test('cierre: día trabajado sin ventas (todo en cero, contado igual al fondo)', () => {
   const c = calcularCierre({ fondoInicial: 500000, bowlsEfectivo: 0, bowlsTransferencia: 0, precioEfectivo: 400000, precioTransferencia: 450000, gastos: 0, efectivoContado: 500000 });
-  assert.deepEqual(c, { ingresosEfectivo: 0, ingresosTransferencia: 0, efectivoEsperado: 500000, diferencia: 0, ventas: 0, utilidad: 0 });
+  assert.deepEqual(c, { ingresosEfectivo: 0, ingresosTransferencia: 0, efectivoEsperado: 500000, diferencia: 0, ventas: 0, utilidad: 0, utilidadRelativa: 0 });
 });
 test('cierre: el esperado puede ser negativo si los gastos superan al efectivo', () => {
   const c = calcularCierre({ fondoInicial: 0, bowlsEfectivo: 1, bowlsTransferencia: 0, precioEfectivo: 400000, precioTransferencia: 450000, gastos: 1000000, efectivoContado: 0 });

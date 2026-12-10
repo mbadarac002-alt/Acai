@@ -35,6 +35,7 @@
     const m = p.minorista;
     return {
       ventas: m.ventas_total, gastos: m.gastos, utilidad: m.utilidad_relativa,
+      ...(m.devoluciones > 0 ? { devoluciones: m.devoluciones } : {}),
       diasSinCierre: ((avisos && avisos.avisos) || []).reduce((s, a) => s + a.dias_sin_cierre, 0),
       puntos: (m.puntos || []).map(x => ({ nombre: x.nombre, ventas: x.ventas_total, gastos: x.gastos, utilidad: x.utilidad_relativa })),
     };

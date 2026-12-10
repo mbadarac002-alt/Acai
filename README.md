@@ -238,3 +238,12 @@ Se abre en `http://localhost:3005` (panel en `/admin`, usuario `admin`). Se deti
 - **Control de salud:** `GET /health`.
 - **Servidor propio (VPS):** falta HTTPS, reinicio automático y copias; no exponerlo a internet sin HTTPS. Para Telegram hay que definir `TELEGRAM_WEBHOOK_URL`.
 - **Railway:** si el `Dockerfile` llega a `master`, Railway construye con él. Antes: `ADMIN_PASSWORD` propia, volumen en `/data` y una copia de seguridad.
+
+## Devolución de mercadería (Chapadmalal)
+
+El vendedor de Chapadmalal es socio y devuelve su parte de la mercadería. Se carga en el cierre del día (solo Chapadmalal, día trabajado): monto, si fue en efectivo o por transferencia, y el motivo. Ver [spec-devolucion.md](spec-devolucion.md).
+
+- No es una venta. En efectivo suma al efectivo esperado en la caja.
+- **Utilidad antes de devoluciones** = ventas − gastos (la base para repartir con el socio). **Utilidad relativa** = ventas − gastos + devoluciones.
+- Se carga desde el panel o pegando en el asistente la plantilla que completó el vendedor (`/plantilla` en Telegram). La compra de la mercadería tiene que estar como gasto general para que el resultado sea real.
+

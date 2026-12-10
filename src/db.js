@@ -166,6 +166,16 @@ db.exec(`
   );
 `);
 
+// Devolución de mercadería (spec-devolucion). Se agregan con valor por defecto: los cierres ya cargados no cambian.
+const columnasCierres = db.prepare('PRAGMA table_info(cierres_caja)').all().map(c => c.name);
+for (const [columna, definicion] of [
+  ['devolucion', 'INTEGER NOT NULL DEFAULT 0'],           // centavos
+  ['devolucion_medio', "TEXT NOT NULL DEFAULT ''"],       // 'efectivo' | 'transferencia' | ''
+  ['devolucion_motivo', "TEXT NOT NULL DEFAULT ''"],
+]) {
+  if (!columnasCierres.includes(columna)) db.exec(`ALTER TABLE cierres_caja ADD COLUMN ${columna} ${definicion}`);
+}
+
 const insertPunto = db.prepare('INSERT OR IGNORE INTO puntos_venta (nombre) VALUES (?)');
 for (const n of ['Miramar 1', 'Miramar 2', 'Chapadmalal']) insertPunto.run(n);
 
