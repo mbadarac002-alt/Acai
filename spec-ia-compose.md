@@ -15,6 +15,7 @@ Equivalencias con los nombres de la clase:
 | `LLM_PROVIDER` | `IA_PROVEEDOR` |
 | `OLLAMA_BASE_URL` | `OLLAMA_URL` |
 | `OLLAMA_MODEL` | `OLLAMA_MODELO` |
+| (no está en la clase) | `OLLAMA_TIMEOUT_MS`: tiempo máximo de espera de Ollama |
 | `DATA_DIR` | no hace falta: `DB_PATH` ya apunta a `/app/data` (INV-10) |
 | `ChromaDB` y `OLLAMA_EMBED_MODEL` | no se aplica: no hay búsqueda por embeddings (el asistente de mayoristas se descartó) |
 
@@ -24,7 +25,8 @@ Equivalencias con los nombres de la clase:
 
 1. `IA_PROVEEDOR` elige el motor: `anthropic` (**por defecto** si no está definida) u `ollama`. Un valor desconocido deja el asistente como "no configurado" y lo avisa en el registro de la aplicación; el resto del panel sigue funcionando.
 2. **Con `anthropic` todo funciona exactamente como hoy:** `ANTHROPIC_API_KEY`, `IA_MODELO` (Haiku 5.5 por defecto), el mismo tope de gasto. Ningún test existente cambia.
-3. Con `ollama` se usan `OLLAMA_URL` (por defecto `http://ollama:11434/v1` dentro del contenedor y `http://localhost:11434/v1` fuera de él) y `OLLAMA_MODELO` (por defecto `qwen2.5:7b`). Se habla con el endpoint compatible con OpenAI de Ollama. No hace falta `ANTHROPIC_API_KEY`.
+3. Con `ollama` se usan `OLLAMA_URL` (por defecto `http://ollama:11434/v1` dentro del contenedor y `http://localhost:11434/v1` fuera de él) y `OLLAMA_MODELO` (por defecto **`qwen2.5:3b`**: es liviano y corre en una PC sin placa de video). Se habla con el endpoint compatible con OpenAI de Ollama. No hace falta `ANTHROPIC_API_KEY`.
+   - **Tiempo máximo propio:** `OLLAMA_TIMEOUT_MS`, por defecto **180000 (3 minutos)**. No se usa el de Claude (30 segundos): un modelo local sin placa de video tarda mucho más, y la primera consulta además carga el modelo en memoria.
 
 **Un solo agente, dos clientes**
 
@@ -47,7 +49,7 @@ Equivalencias con los nombres de la clase:
     - **`ollama`:** imagen oficial `ollama/ollama`; modelos en el volumen `ollama_modelos` montado en `/root/.ollama`; **sin publicar su puerto** al exterior: solo lo alcanza `app` por la red interna de Compose.
 13. **`ollama` va en un perfil `local`.** `docker compose up` levanta solo la aplicación (con Claude); `docker compose --profile local up` suma Ollama. La aplicación **no depende** de Ollama para arrancar.
 14. Los dos volúmenes son independientes. `docker compose down` los conserva; solo `down -v` los borra.
-15. **Los modelos no vienen incluidos.** Un Ollama nuevo está vacío: hay que descargarlos **una vez, con internet** (`docker compose exec ollama ollama pull qwen2.5:7b`). Quedan en el volumen y desde entonces funciona sin conexión.
+15. **Los modelos no vienen incluidos.** Un Ollama nuevo está vacío: hay que descargarlos **una vez, con internet** (`docker compose exec ollama ollama pull qwen2.5:3b`). Quedan en el volumen y desde entonces funciona sin conexión.
 16. Se mantiene INV-10: la contraseña del panel es obligatoria dentro del contenedor, ningún secreto va en la imagen ni en git, y `.env` queda fuera de ambos. Se agrega `.env.example` con las variables necesarias (sin valores secretos).
 
 ## 3. Efecto sobre Railway y producción
@@ -66,6 +68,7 @@ Búsqueda por embeddings y ChromaDB, asistente de mayoristas, GPU y rendimiento 
 - Con `IA_PROVEEDOR=ollama`, el cliente llama a `<OLLAMA_URL>/chat/completions` con el modelo configurado; **no** usa `ANTHROPIC_API_KEY` ni nombra `api.anthropic.com`.
 - La traducción es correcta en los dos sentidos: las definiciones de herramientas de Claude pasan al formato de OpenAI, y las llamadas a herramientas y sus resultados vuelven al formato que espera el agente.
 - Con un Ollama simulado que pide una herramienta, el agente la ejecuta, le devuelve el resultado y obtiene la respuesta final; una carga queda como **propuesta pendiente, sin guardar** (INV-08).
+- Con Ollama, el tiempo máximo de espera es el propio (`OLLAMA_TIMEOUT_MS`) y no el de Claude.
 - Con Ollama caído → `ia_no_disponible`; con error de modelo → `ia_error`; en ningún mensaje de error aparecen datos de la petición.
 - Un `IA_PROVEEDOR` inválido deja el asistente "no configurado" sin romper el arranque.
 - `audit_logs` e `ia_uso` guardan `proveedor/modelo` de cada ejecución, y una base anterior se migra conservando todo.
@@ -78,8 +81,9 @@ Búsqueda por embeddings y ChromaDB, asistente de mayoristas, GPU y rendimiento 
 - `docker compose up` levanta solo la aplicación y el asistente responde con Claude.
 - Con `--profile local` arranca también Ollama; después de descargar el modelo, el asistente responde usándolo, y sigue funcionando con la conexión a internet cortada.
 - Un pedido cargado y los modelos descargados siguen ahí después de `docker compose down` y de volver a levantar.
+- Se anota cuánto tarda cada respuesta con el modelo local en esta PC (sin placa de video) y si el modelo usa bien las herramientas.
 - La respuesta de un modelo local se mira con ojo crítico: es un modo experimental.
 
 ## 6. Supuestos a confirmar
 
-Los nombres de las variables (en español, como `IA_MODELO`), que `/health` quede sin proveedor, que el tope mensual no aplique a Ollama, el modelo por defecto `qwen2.5:7b` y el perfil `local` para Ollama.
+Los nombres de las variables (en español, como `IA_MODELO`), que `/health` quede sin proveedor, que el tope mensual no aplique a Ollama, el modelo por defecto `qwen2.5:3b`, el tiempo máximo de 3 minutos y el perfil `local` para Ollama.
