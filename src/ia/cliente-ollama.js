@@ -5,7 +5,7 @@
 // - Ofrece la misma interfaz que el cliente de Claude (responder), así que el agente no se entera de cuál lo atiende.
 // - Los tests lo usan con un fetch falso: ninguna prueba necesita Ollama.
 
-const { ErrorIA } = require('./cliente');
+const ErrorIA = require('./error-ia');
 const { herramientasAOpenAI, mensajesAOpenAI, respuestaDesdeOpenAI } = require('./formato-openai');
 
 const TIMEOUT_POR_DEFECTO = 180000;

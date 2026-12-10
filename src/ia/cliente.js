@@ -1,29 +1,36 @@
 // Cliente de la API de Claude para los asistentes de IA (plan de agentes, A1).
 // - La clave va solo en la variable de entorno ANTHROPIC_API_KEY y nunca aparece en un mensaje de error.
 // - El modelo se elige con IA_MODELO (por defecto Haiku 5.5; Sonnet 5.5 si hace falta más calidad).
+// - El proveedor se elige con IA_PROVEEDOR: `anthropic` (por defecto) u `ollama` (modelo local; ver cliente-ollama.js).
 // - Los tests usan crearModeloSimulado: ninguna prueba automática llama a la IA real.
 
 const URL_API = 'https://api.anthropic.com/v1/messages';
 const VERSION_API = '2023-06-01';
 const MODELO_POR_DEFECTO = 'claude-haiku-5-5';
 const TIMEOUT_POR_DEFECTO = 30000;
+const OLLAMA_MODELO_POR_DEFECTO = 'qwen2.5:3b';   // liviano: corre en una PC sin placa de video
+const OLLAMA_TIMEOUT_POR_DEFECTO = 180000;        // un modelo local tarda mucho más que la nube
 
-/** Error de la IA con un código estable para que quien lo recibe decida qué responder. */
-class ErrorIA extends Error {
-  constructor(codigo, mensaje, status) {
-    super(mensaje);
-    this.name = 'ErrorIA';
-    this.codigo = codigo; // 'ia_no_configurada' | 'ia_no_disponible' | 'ia_error'
-    if (status) this.status = status;
-  }
-}
+const ErrorIA = require('./error-ia');
 
+const tiempoValido = (valor, pordefecto) => { const t = Number(valor); return Number.isFinite(t) && t > 0 ? t : pordefecto; };
+
+/**
+ * Configuración de la IA según el entorno. `proveedor` es el pedido en IA_PROVEEDOR (por defecto `anthropic`); si no es uno
+ * de los dos conocidos se conserva tal cual, para poder avisar. `ollama` trae los datos del modelo local: dentro del
+ * contenedor se lo busca en el servicio `ollama` de Compose y fuera de él, en esta misma PC.
+ */
 function configuracion(env = process.env) {
-  const t = Number(env.IA_TIMEOUT_MS);
   return {
+    proveedor: String(env.IA_PROVEEDOR || 'anthropic').trim().toLowerCase() || 'anthropic',
     apiKey: env.ANTHROPIC_API_KEY || null,
     modelo: env.IA_MODELO || MODELO_POR_DEFECTO,
-    timeoutMs: Number.isFinite(t) && t > 0 ? t : TIMEOUT_POR_DEFECTO,
+    timeoutMs: tiempoValido(env.IA_TIMEOUT_MS, TIMEOUT_POR_DEFECTO),
+    ollama: {
+      url: env.OLLAMA_URL || (env.ACAI_CONTENEDOR === '1' ? 'http://ollama:11434/v1' : 'http://localhost:11434/v1'),
+      modelo: env.OLLAMA_MODELO || OLLAMA_MODELO_POR_DEFECTO,
+      timeoutMs: tiempoValido(env.OLLAMA_TIMEOUT_MS, OLLAMA_TIMEOUT_POR_DEFECTO),
+    },
   };
 }
 
@@ -58,7 +65,7 @@ function crearClienteIA({ apiKey, modelo = MODELO_POR_DEFECTO, timeoutMs = TIMEO
       motivoParada: datos.stop_reason || null,
     };
   }
-  return { responder, modelo };
+  return { responder, modelo, proveedor: 'anthropic', timeoutMs };
 }
 
 /**
@@ -85,13 +92,23 @@ function crearModeloSimulado(respuestas) {
       motivoParada: r.motivoParada || (r.llamadasHerramientas && r.llamadasHerramientas.length ? 'tool_use' : 'end_turn'),
     };
   }
-  return { responder, llamadas, modelo: 'simulado' };
+  return { responder, llamadas, modelo: 'simulado', proveedor: 'simulado' };
 }
 
-/** Cliente según el entorno: el real si hay clave, o null si la IA no está configurada. */
-function clienteDesdeEntorno(env = process.env) {
+/**
+ * Cliente según el entorno. Con `anthropic` (el valor por defecto): el de Claude si hay clave, o null si no. Con `ollama`: el
+ * del modelo local (no necesita clave). Con cualquier otro valor: null y un aviso, para que el resto de la aplicación siga andando.
+ * `fetchFn` y `avisar` se pueden reemplazar en los tests.
+ */
+function clienteDesdeEntorno(env = process.env, { fetchFn = fetch, avisar = (m) => console.error(m) } = {}) {
   const c = configuracion(env);
-  return c.apiKey ? crearClienteIA(c) : null;
+  if (c.proveedor === 'anthropic') return c.apiKey ? crearClienteIA({ ...c, fetchFn }) : null;
+  if (c.proveedor === 'ollama') {
+    const { crearClienteOllama } = require('./cliente-ollama');
+    return crearClienteOllama({ ...c.ollama, fetchFn });
+  }
+  avisar(`[ia] IA_PROVEEDOR="${c.proveedor}" no es válido: usá "anthropic" u "ollama". El asistente queda sin configurar.`);
+  return null;
 }
 
 module.exports = { configuracion, crearClienteIA, crearModeloSimulado, clienteDesdeEntorno, ErrorIA };
