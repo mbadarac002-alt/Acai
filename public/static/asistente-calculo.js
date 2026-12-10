@@ -86,7 +86,7 @@
   const ESTADOS_EJECUCION = { ok: 'Correcta', error: 'Error', circuit_breaker: 'Cortada' };
   const MOTIVOS = {
     repeticion: 'pedido repetido', max_vueltas: 'demasiados pasos', tope_mensual: 'tope mensual', limite_horario: 'límite por hora',
-    ia_no_disponible: 'IA no disponible', ia_no_configurada: 'IA sin configurar', ia_error: 'error de la IA', error_interno: 'error interno',
+    ia_no_disponible: 'IA no disponible', ia_no_configurada: 'IA sin configurar', ia_error: 'error de la IA', sin_texto: 'respuesta vacía', error_interno: 'error interno',
   };
   /** Celdas de una fila de la auditoría: origen, pasos, duración y estado. */
   function filaAuditoria(a) {

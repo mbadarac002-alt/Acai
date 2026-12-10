@@ -102,6 +102,12 @@ function crearAgentePropietaria({ ia, herramientas, uso, propuestas, auditoria =
         const r = await ia.responder({ system: instrucciones(fechaDe(ahora), conCargas, conCargas ? catalogos() : {}), mensajes: historial, herramientas: herramientas.definiciones, maxTokens: MAX_TOKENS });
         uso.registrar({ canal, uso: r.uso, ...motor });
         if (!r.llamadasHerramientas.length) {
+          // Un modelo chico a veces no dice nada: sin texto ni propuestas se avisa, en vez de mostrar una burbuja en blanco.
+          if (!String(r.texto ?? '').trim() && !contexto.propuestasCreadas.length) {
+            terminar('error', 'sin_texto');
+            propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'error', detalle: `Respuesta vacía del modelo: ${detalle()}` });
+            return { texto: MENSAJES.sin_respuesta, propuestas: [] };
+          }
           terminar('ok');
           propuestas.registrarActividad({ canal, accion: 'consulta', resultado: 'ok', detalle: detalle() });
           return { texto: r.texto, propuestas: contexto.propuestasCreadas, avisoUso: Boolean(permiso.aviso) };
