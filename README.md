@@ -153,6 +153,9 @@ El archivo con la descripción de las funciones es `src/openapi.js` (también di
 |---|---|---|
 | `PORT` | Puerto del servidor | `3000` |
 | `ADMIN_USER` / `ADMIN_PASSWORD` | Acceso al panel | `admin` / `admin` |
+| `LIMITE_PEDIDOS`, `LIMITE_CONSULTAS` | Pedidos y consultas por DNI que admite cada IP cada 10 minutos (`0` = sin límite) | `10`, `30` |
+| `LIMITE_CLAVE_FALLIDA` | Claves erradas del panel por IP en 15 minutos antes de bloquearla | `10` |
+| `CABECERA_IP` | En un servidor propio con intermediario: cabecera con la IP real del visitante (en Railway no hace falta) | — |
 | `OWNER_EMAIL` | Email inicial del propietario (después se cambia desde el panel) | — |
 | `RESEND_API_KEY` | Envío de mails con [Resend](https://resend.com) (recomendado en Railway) | — |
 | `MAIL_FROM` | Remitente de los mails | `Pedidos Acai <onboarding@resend.dev>` |
@@ -196,6 +199,10 @@ El mismo asistente del panel responde en el bot de Telegram. Las cargas llegan c
 5. La propietaria abre el bot y escribe `/start`.
 
 Para apagar el asistente: quitar `ANTHROPIC_API_KEY`. Para apagar solo Telegram: quitar `TELEGRAM_WEBHOOK_SECRET`.
+
+## Protecciones
+
+Límite de pedidos, de consultas por DNI y de claves erradas del panel por IP, y cabeceras `X-Content-Type-Options` y `X-Frame-Options` (detalle en [spec-protecciones.md](spec-protecciones.md)). Al superar un límite se responde `429`. Si te bloqueás en el panel, esperá 15 minutos o reiniciá el servidor.
 
 ## Publicar en Railway
 

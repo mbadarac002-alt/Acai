@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'acai-test-'));
+process.env.LIMITE_PEDIDOS = '0';   // esta prueba crea muchos pedidos seguidos; el límite se prueba en protecciones.test.js
 process.env.DB_PATH = path.join(tmp, 'test.db');
 process.env.OWNER_EMAIL = 'dueno@example.com';
 const app = require('../src/server');
