@@ -11,11 +11,14 @@ const telegramWebhook = require('./telegram-webhook');
 const { listarPedidosMayoristas } = require('./pedidos-lectura');
 const docs = require('./docs');
 const { crearRespaldo } = require('./respaldo');
+const { crearProtecciones, ipDe, rechazar } = require('./protecciones');
 const { crearAvisos } = require('./avisos');
 const { enviarMail } = require('./mailer');
 const { enviarTelegram, normalizarChatId, hayToken } = require('./telegram');
 
 const app = express();
+const protecciones = crearProtecciones();
+app.use(protecciones.cabeceras);
 app.use(express.json());
 
 const respaldo = crearRespaldo(db); // copia de seguridad descargable desde el panel
@@ -38,8 +41,12 @@ const fmtFecha = iso => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${
 function requireAdmin(req, res, next) {
   const [type, token] = (req.headers.authorization || '').split(' ');
   if (type === 'Basic' && token) {
+    const ip = ipDe(req);
+    const falta = protecciones.clavesFallidas.espera(ip);
+    if (falta) return rechazar(res, falta, 'Demasiados intentos con una contraseña incorrecta. Esperá unos minutos.');
     const [u, ...p] = Buffer.from(token, 'base64').toString().split(':');
     if (u === ADMIN_USER && p.join(':') === ADMIN_PASSWORD) return next();
+    protecciones.clavesFallidas.anotar(ip);
   }
   res.set('WWW-Authenticate', 'Basic realm="Panel Acai"').status(401).send('Autenticación requerida');
 }
@@ -67,7 +74,7 @@ app.get('/api/precio', (req, res) => {
   res.json({ precio_balde: c.precio_balde });
 });
 
-app.post('/api/pedidos', (req, res) => {
+app.post('/api/pedidos', protecciones.limitarPedidos, (req, res) => {
   const nombre = String(req.body.nombre || '').trim();
   const dni = String(req.body.dni || '').replace(/\D/g, '');
   const direccion = String(req.body.direccion || '').trim();
@@ -173,7 +180,7 @@ app.post('/api/pedidos', (req, res) => {
 });
 
 // Historial de pedidos del cliente, identificado por DNI, con filtro opcional por fecha del pedido.
-app.get('/api/mis-pedidos', (req, res) => {
+app.get('/api/mis-pedidos', protecciones.limitarConsultas, (req, res) => {
   const dni = String(req.query.dni || '').replace(/\D/g, '');
   const desde = String(req.query.desde || '');
   const hasta = String(req.query.hasta || '');

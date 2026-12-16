@@ -74,6 +74,9 @@ def servidor(tmp_path_factory):
         "DB_PATH": str(carpeta / "acai-test.db"),
         "ADMIN_USER": USUARIO,
         "ADMIN_PASSWORD": CLAVE,
+        # Las pruebas crean muchos pedidos desde la misma IP; los límites se prueban en test_protecciones.py.
+        "LIMITE_PEDIDOS": "0",
+        "LIMITE_CONSULTAS": "0",
     }
     # Sin servicios externos: los mails caen en una carpeta outbox junto a la base temporal.
     # La clave de la IA y la del webhook también se quitan: las pruebas nunca deben usar servicios reales.
